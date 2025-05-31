@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 
+from sqladmin import ModelView
 from sqlalchemy import Column, DateTime, String
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -20,3 +21,7 @@ class User(Base):
     email = Column(String(20), unique=True, index=True, nullable=False)
     hashed_password = Column(String(255), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class UserAdmin(ModelView, model=User):
+    column_list = [User.id, User.full_name, User.email, User.created_at]

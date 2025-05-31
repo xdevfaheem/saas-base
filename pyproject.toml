@@ -13,5 +13,6 @@ dependencies = [
     "passlib[argon2]>=1.7.4",
     "psutil>=7.0.0",
     "python-dotenv>=1.1.0",
+    "sqladmin>=0.20.1",
     "sqlalchemy>=2.0.40",
 ]

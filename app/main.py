@@ -1,12 +1,18 @@
 import psutil
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from sqladmin import Admin
 
+from app.db.engine import engine as db_engine
+from app.db.models.user import UserAdmin
 from app.routes.auth import auth_router
 from app.routes.deps import get_db
 
 app = FastAPI(title="SaaS App")
 app.include_router(auth_router)
+
+admin = Admin(app, engine=db_engine, title="Admin UI")
+admin.add_view(UserAdmin)
 
 
 @app.get("/")
