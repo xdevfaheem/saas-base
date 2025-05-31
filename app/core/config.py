@@ -18,3 +18,6 @@ os.makedirs(LOCAL_STORAGE_DIR, exist_ok=True)
 FILE_CHUNK_SIZE = 1024 * 1024  # 1MB
 LOGGING_DIR = os.getenv("LOG_DIR")
 ENVIRONMENT = os.getenv("ENVIRONMENT")
+
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
