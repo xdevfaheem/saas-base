@@ -16,5 +16,5 @@ S3_BUCKET = os.getenv("S3_BUCKET")
 LOCAL_STORAGE_DIR = os.getenv("LOCAL_DESTINATION_DIR")
 os.makedirs(LOCAL_STORAGE_DIR, exist_ok=True)
 FILE_CHUNK_SIZE = 1024 * 1024  # 1MB
-
+LOGGING_DIR = os.getenv("LOG_DIR")
 ENVIRONMENT = os.getenv("ENVIRONMENT")
