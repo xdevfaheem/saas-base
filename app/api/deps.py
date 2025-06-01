@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,7 +16,7 @@ async def get_db() -> AsyncSession:
 
 async def get_current_user(request: Request, db: AsyncSession = Depends(get_db)):
     try:
-        token = request.cookies.get("cookie_token")
+        token: uuid.UUID = request.cookies.get("cookie_token")
         if not token:
             raise HTTPException(status_code=401, detail="Token not found")
 

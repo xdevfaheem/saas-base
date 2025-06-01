@@ -3,7 +3,7 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
-from app.core.config import DATABASE_URL
+from app.core.config import settings
 from app.db.engine import Base
 
 # this is the Alembic Config object, which provides
@@ -11,7 +11,7 @@ from app.db.engine import Base
 config = context.config
 
 # set db url
-config.set_main_option("sqlalchemy.url", DATABASE_URL)
+config.set_main_option("sqlalchemy.url", settings.DATABASE_URI)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

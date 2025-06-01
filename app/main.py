@@ -4,11 +4,12 @@ from fastapi.responses import JSONResponse
 from loguru import logger
 
 from app.admin import setup_admin
+from app.core.config import settings
 from app.core.logger import setup_logger
 from app.routes.auth import auth_router
 from app.routes.deps import get_db
 
-app = FastAPI(title="SaaS App")
+app = FastAPI(title=settings.PROJECT_NAME, version=settings.VERSION)
 app.include_router(auth_router)
 
 

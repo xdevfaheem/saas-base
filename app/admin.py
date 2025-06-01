@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request
 from sqladmin import Admin
 from sqladmin.authentication import AuthenticationBackend
 
-from app.core.config import ADMIN_PASSWORD, ADMIN_USERNAME, SECRET_KEY
+from app.core.config import settings
 from app.db.engine import engine as db_engine
 from app.db.models.user import UserAdmin
 
@@ -11,7 +11,7 @@ class AdminAuth(AuthenticationBackend):
     async def login(self, request: Request) -> bool:
         form = await request.form()
         username, password = str(form["username"]), str(form["password"])
-        if username == ADMIN_USERNAME & password == ADMIN_PASSWORD:
+        if username == settings.ADMIN_USERNAME & password == settings.ADMIN_PASSWORD:
             request.session.update({"token": "iamtheadmin"})
             return True
         else:
@@ -34,6 +34,6 @@ def setup_admin(app: FastAPI):
         app,
         engine=db_engine,
         title="Admin UI",
-        authentication_backend=AdminAuth(SECRET_KEY),
+        authentication_backend=AdminAuth(settings.SECRET_KEY),
     )
     admin.add_view(UserAdmin)

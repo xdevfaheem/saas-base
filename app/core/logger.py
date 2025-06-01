@@ -3,10 +3,9 @@ from pathlib import Path
 
 from loguru import logger
 
-from app.core.config import LOGGING_DIR
+from app.core.config import settings
 
-LOG_PATH = Path(LOGGING_DIR)
-LOG_PATH.mkdir(exist_ok=True)
+LOG_PATH = Path(settings.LOGGING_DIR)
 
 
 def setup_logger():
@@ -15,7 +14,7 @@ def setup_logger():
     # Console log
     logger.add(
         sys.stdout,
-        level="INFO",
+        level=settings.LOG_LEVEL,
         format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | "
         "<level>{level: <8}</level> | "
         "<level>{message}</level>",
@@ -27,7 +26,7 @@ def setup_logger():
     # Rotating file log
     logger.add(
         LOG_PATH / "app.log",
-        level="INFO",
+        level=settings.LOG_LEVEL,
         rotation="5 MB",  # Rotate after 5MB
         retention="10 days",  # Keep logs for 10 days
         compression="zip",  # Compress old logs
