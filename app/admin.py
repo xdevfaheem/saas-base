@@ -3,15 +3,16 @@ from sqladmin import Admin
 from sqladmin.authentication import AuthenticationBackend
 
 from app.core.config import settings
-from app.db.engine import engine as db_engine
 from app.db.models.user import UserAdmin
+from app.db.session import engine
 
 
+# https://smithyhq.github.io/sqladmin/authentication/
 class AdminAuth(AuthenticationBackend):
     async def login(self, request: Request) -> bool:
         form = await request.form()
         username, password = str(form["username"]), str(form["password"])
-        if username == settings.ADMIN_USERNAME & password == settings.ADMIN_PASSWORD:
+        if username == settings.ADMIN_USERNAME and password == settings.ADMIN_PASSWORD:
             request.session.update({"token": "iamtheadmin"})
             return True
         else:
@@ -29,11 +30,10 @@ class AdminAuth(AuthenticationBackend):
             return False
 
 
-def setup_admin(app: FastAPI):
+def setup(app: FastAPI):
     admin = Admin(
         app,
-        engine=db_engine,
-        title="Admin UI",
+        engine,
         authentication_backend=AdminAuth(settings.SECRET_KEY),
     )
     admin.add_view(UserAdmin)

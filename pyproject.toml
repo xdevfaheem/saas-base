@@ -1,21 +1,19 @@
 [project]
-name = "saas-starter"
+name = "saas-base"
 version = "0.1.0"
-description = "Boilerplate for my SaaS apps"
-requires-python = ">=3.12"
+description = "A lean saas backend boilerplate, that can be used as base/foundation for all my new projects"
+requires-python = ">=3.14"
 dependencies = [
-    "alembic>=1.15.2",
-    "asyncpg>=0.30.0",
-    "fastapi[standard]>=0.115.12",
-    "gunicorn>=23.0.0",
+    "aiosqlite>=0.22.1",
+    "alembic>=1.18.5",
+    "asyncpg>=0.31.0",
+    "fastapi[standard-no-fastapi-cloud-cli]>=0.138.2",
     "httpx>=0.28.1",
     "loguru>=0.7.3",
-    "minio>=7.2.15",
-    "passlib[argon2]>=1.7.4",
-    "psutil>=7.0.0",
-    "pydantic>=2.11.4",
-    "pydantic-settings>=2.9.1",
-    "python-dotenv>=1.1.0",
-    "sqladmin[full]>=0.20.1",
-    "sqlalchemy>=2.0.40",
+    "pwdlib[argon2]>=0.3.0",
+    "pydantic>=2.13.4",
+    "pydantic-settings>=2.14.2",
+    "python-jose>=3.5.0",
+    "sqladmin[full]>=0.27.2",
+    "sqlalchemy>=2.0.51",
 ]

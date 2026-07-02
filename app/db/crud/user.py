@@ -1,76 +1,100 @@
-import uuid
-from typing import Optional
-
-from sqlalchemy import update
+from fastapi import status
+from fastapi.exceptions import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from app.core.security import hash_password, verify_password
+from app.api.schemas.user import UserCreate, UserPasswordUpdate, UserUpdate
 from app.db.models.user import User
-from app.schemas.user import UserCreate, UserLogin, UserUpdate
+from app.services.auth import hash_password, verify_password
 
 
-async def get_user_by_email(db: AsyncSession, email_id: str) -> Optional[User]:
-    result = await db.execute(select(User).where(User.email == email_id))
-    return result.scalar_one_or_none()
-
-
-async def get_user_by_id(db: AsyncSession, id: uuid.UUID) -> Optional[User]:
-    result = await db.execute(select(User).where(User.id == id))
-    return result.scalar_one_or_none()
-
-
-async def create_user(db: AsyncSession, user_in: UserCreate) -> User:
-    if get_user_by_email(db, user_in.email):
-        raise ValueError("User already exist!")
-
-    new_user = User(
-        email=user_in.email,
-        password_hash=hash_password(user_in.password),
-        full_name=user_in.full_name,
-    )
-    db.add(new_user)
-    await db.commit()
-    await db.refresh(new_user)
-
-
-async def update_user(
-    db: AsyncSession, user_id: uuid.UUID, user_in: UserUpdate
-) -> Optional[User]:
-    user_data = dict(user_in.model_dump(exclude_unset=True))
-
-    if user_data.get("password", None):
-        password = user_data.pop("password")
-        user_data["password_hash"] = hash_password(password)
-
-    query = (
-        update(User)
-        .where(User.id == user_id)
-        .values(
-            **user_data,
-        )
-        .execution_options(synchronize_session="fetch")
-    )
-
-    await db.execute(query)
-    await db.commit()
-
-    return await get_user_by_id(db, user_id)
-
-
-async def authenticate_user(db: AsyncSession, user_in: UserLogin):
-    user = await get_user_by_email(db, user_in.email)
+async def get_by_id(db: AsyncSession, user_id: int) -> User:
+    user = await db.get(User, user_id)
     if not user:
-        raise Exception("User not found")
-    if not verify_password(user_in.password, user.hashed_password):
-        raise ValueError("Incorrect password")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
     return user
 
 
-async def delete_user(db: AsyncSession, user_id: uuid.UUID) -> bool:
-    user = await get_user_by_id(db, user_id)
-    if user:
-        await db.delete(user)
-        await db.commit()
-        return True
-    return False
+async def get_by_email(db: AsyncSession, email: str) -> User | None:
+    result = await db.execute(select(User).where(User.email == email))
+    return result.scalar_one_or_none()
+
+
+async def list_users(
+    db: AsyncSession, org_id: int, skip: int = 0, limit: int = 20
+) -> list[User]:
+    result = await db.execute(
+        select(User).where(User.org_id == org_id).offset(skip).limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def create_user(db: AsyncSession, data: UserCreate, org_id: int) -> User:
+    if await get_by_email(db, data.email):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
+
+    user = User(
+        org_id=org_id,
+        email=data.email,
+        hashed_password=hash_password(data.password),
+        full_name=data.full_name,
+    )
+    db.add(user)
+    await db.flush()
+    await db.refresh(user)
+    return user
+
+
+async def authenticate(db: AsyncSession, email: str, password: str) -> User:
+    user = await get_by_email(db, email)
+    if not user or not verify_password(password, user.hashed_password):
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Invalid credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not user.is_active:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Deactivated Account")
+    return user
+
+
+async def update_user(db: AsyncSession, user_id: int, data: UserUpdate) -> User:
+    user = await get_by_id(db, user_id)
+    patch = data.model_dump(exclude_none=True)
+
+    for field, value in patch.items():
+        setattr(user, field, value)
+
+    await db.flush()
+    await db.refresh(user)
+    return user
+
+
+async def change_password(
+    db: AsyncSession, user_id: int, data: UserPasswordUpdate
+) -> None:
+    user = await get_by_id(db, user_id)
+    if not verify_password(data.current_password, user.hashed_password):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Wrong current password")
+    user.hashed_password = hash_password(data.new_password)
+    await db.flush()
+
+
+async def set_active(db: AsyncSession, user_id: int, is_active: bool) -> User:
+    user = await get_by_id(db, user_id)
+
+    if user.is_active and is_active:
+        raise HTTPException(status.HTTP_409_CONFLICT, "User is already active")
+    elif not user.is_active and not is_active:
+        raise HTTPException(status.HTTP_409_CONFLICT, "User is already deactivated")
+
+    user.is_active = is_active
+    await db.flush()
+    await db.refresh(user)
+    return user
+
+
+async def delete_user(db: AsyncSession, user_id: int) -> None:
+    user = await get_by_id(db, user_id)
+    await db.delete(user)
+    await db.flush()
