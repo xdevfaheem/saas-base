@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "A lean saas backend boilerplate, that can be used as base/foundation for all my new projects"
 requires-python = ">=3.14"
 dependencies = [
+    "aiobotocore>=3.7.0",
     "aiosqlite>=0.22.1",
     "alembic>=1.18.5",
     "asyncpg>=0.31.0",
@@ -14,6 +15,7 @@ dependencies = [
     "pydantic>=2.13.4",
     "pydantic-settings>=2.14.2",
     "python-jose>=3.5.0",
+    "python-magic>=0.4.27",
     "sqladmin[full]>=0.27.2",
     "sqlalchemy>=2.0.51",
 ]

@@ -9,6 +9,7 @@ from loguru import logger
 
 from app import admin
 from app.api.routes.auth import router as auth_router
+from app.api.routes.file import router as file_router
 from app.api.routes.org import router as org_router
 from app.api.routes.user import router as user_router
 from app.core import logging
@@ -66,6 +67,10 @@ app = FastAPI(
             "name": "Organisation",
             "description": "Endpoints for organisation management.",
         },
+        {
+            "name": "Files",
+            "description": "Endpoints for file management.",
+        },
     ],
 )
 
@@ -74,6 +79,7 @@ api = APIRouter(prefix=settings.API_PREFIX)
 api.include_router(auth_router)
 api.include_router(user_router)
 api.include_router(org_router)
+api.include_router(file_router)
 
 # mounting all routes
 app.include_router(api)

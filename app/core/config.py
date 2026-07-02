@@ -27,6 +27,16 @@ class AppSettings(BaseSettings):
     # db
     DATABASE_URI: str = "sqlite+aiosqlite:///./sqlite.db"
 
+    # object storage (going with CF R2)
+    R2_ACCESS_KEY_ID: str | None = None
+    R2_SECRET_ACCESS_KEY: str | None = None
+    R2_BUCKET_NAME: str | None = None
+    R2_ENDPOINT_URL: str | None = None
+    R2_REGION: str = "auto"
+
+    # file upload size limit
+    MAX_FILE_SIZE_MB: int = 25
+
     LOGGING_DIR: str = ".logs"
 
     @computed_field()

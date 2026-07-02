@@ -1,7 +1,7 @@
 from fastapi import status
 from fastapi.exceptions import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
+from sqlalchemy import select
 
 from app.api.schemas.user import UserCreate, UserPasswordUpdate, UserUpdate
 from app.db.models.user import User

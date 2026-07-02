@@ -11,6 +11,7 @@ from app.db.session import Base
 
 if TYPE_CHECKING:
     from app.db.models.audit import AuditLog
+    from app.db.models.file import File
     from app.db.models.org import Organisation
 
 
@@ -48,6 +49,9 @@ class User(Base):
     )
     audit_logs: Mapped[list["AuditLog"]] = relationship(
         back_populates="user", lazy="noload"
+    )
+    files: Mapped[list["File"]] = relationship(
+        back_populates="owner", lazy="noload", cascade="all, delete-orphan"
     )
 
 
