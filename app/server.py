@@ -15,10 +15,6 @@ from app.api.routes.user import router as user_router
 from app.core import logging
 from app.core.config import settings
 
-# importing all the table classes, for create_all to pick up
-from app.db.models import *  # noqa
-from app.db.session import Base, engine
-
 
 @asynccontextmanager
 async def app_lifespan(app: FastAPI):
@@ -30,10 +26,6 @@ async def app_lifespan(app: FastAPI):
 
     # sqladmin
     admin.setup(app)
-
-    # creating all tables
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
 
     logger.info("API server started.")
 
