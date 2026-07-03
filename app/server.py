@@ -6,6 +6,8 @@ from fastapi.requests import Request
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute, APIRouter
 from loguru import logger
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +18,7 @@ from app.api.routes.org import router as org_router
 from app.api.routes.user import router as user_router
 from app.core import logging
 from app.core.config import settings
+from app.core.limiter import limiter
 from app.core.redis import redis_client
 from app.db.session import get_db
 
@@ -24,24 +27,21 @@ from app.db.session import get_db
 async def app_lifespan(app: FastAPI):
 
     app.state.started_at = time.time()
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-    # configure log
     logging.setup()
-
-    # sqladmin
     admin.setup(app)
-
-    # verify redis readiness, fail fast if not
     await redis_client.ping()
 
     logger.info("API server started.")
 
     yield
 
-    # close redis pool
     await redis_client.aclose()
 
     logger.info("API server stopped.")
+
 
 def custom_generate_unique_id(route: APIRoute) -> str:
     return f"{route.tags}-{route.name}"
