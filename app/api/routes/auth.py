@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import func, select
 
 from app.api.deps import get_current_user
 from app.api.schemas.user import UserCreate, UserLogin, UserResponse
@@ -28,8 +29,8 @@ async def register(
     user = await user_service.create_user(db, data, org_id=org.id)
 
     # first user in the org becomes admin
-    existing = await user_service.list_users(db, user.org_id)
-    if len(existing) == 1:
+    count = await db.scalar(select(func.count()).where(User.org_id == org.id))
+    if count == 1:
         user.role = Role.admin
         await db.flush()
 
