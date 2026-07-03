@@ -16,9 +16,11 @@ class AppSettings(BaseSettings):
 
     # auth
     SECRET_KEY: str  # to generate one, run: openssl rand -hex 32
-    JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    # sessions
+    REDIS_URL: str = "redis://localhost:6379/0"
+    SESSION_EXPIRE_SECONDS: int = 1800  # idle timeout, 30 min
+    SESSION_MAX_AGE_SECONDS: int = 60 * 60 * 24 * 30  # absolute cap, 30 days
 
     # admin ui
     ADMIN_USERNAME: str
