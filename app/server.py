@@ -8,6 +8,7 @@ from fastapi.routing import APIRoute, APIRouter
 from loguru import logger
 
 from app import admin
+from app.db.redis import redis_client
 from app.api.routes.auth import router as auth_router
 from app.api.routes.file import router as file_router
 from app.api.routes.org import router as org_router
@@ -31,6 +32,8 @@ async def app_lifespan(app: FastAPI):
 
     yield
 
+    # close redis pool
+    await redis_client.aclose()
     logger.info("API server shuts down.")
 
 

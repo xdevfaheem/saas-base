@@ -1,22 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from jose import JWTError
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.schemas.user import (
-    RefreshRequest,
-    TokenResponse,
-    UserCreate,
-    UserLogin,
-    UserResponse,
-)
+from app.api.deps import get_current_user
+from app.api.schemas.user import UserCreate, UserLogin, UserResponse
+from app.core.config import settings
 from app.core.logging import audit_logger
 from app.db.crud import audit as audit_service
 from app.db.crud import org as org_service
 from app.db.crud import user as user_service
 from app.db.models.audit import AuditAction
-from app.db.models.user import Role
+from app.db.models.user import Role, User
 from app.db.session import get_db
-from app.services.auth import create_access_token, create_refresh_token, decode_token
+from app.services.session import create_session, delete_session
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -49,12 +44,16 @@ async def register(
     return user
 
 
-@router.post("/login", response_model=TokenResponse)
-async def login(data: UserLogin, request: Request, db: AsyncSession = Depends(get_db)):
+@router.post("/login", response_model=UserResponse)
+async def login(
+    data: UserLogin,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
     try:
         user = await user_service.authenticate(db, data.email, data.password)
     except HTTPException:
-        # log failed attempt before re-raising
         await audit_service.log(
             db,
             AuditAction.login_failed,
@@ -66,6 +65,18 @@ async def login(data: UserLogin, request: Request, db: AsyncSession = Depends(ge
         )
         raise
 
+    session_id = await create_session(user.id)
+
+    # set cookie in response
+    response.set_cookie(
+        "session_id",
+        session_id,
+        max_age=settings.SESSION_EXPIRE_SECONDS,
+        httponly=True,
+        secure=True,
+        samesite="lax",
+    )
+
     await audit_service.log(
         db,
         AuditAction.login,
@@ -74,38 +85,26 @@ async def login(data: UserLogin, request: Request, db: AsyncSession = Depends(ge
         ip_address=request.client.host,
     )
     audit_logger.info(f"Login: user_id={user.id} from {request.client.host}")
-
-    return TokenResponse(
-        access_token=create_access_token(str(user.id)),
-        refresh_token=create_refresh_token(str(user.id)),
-    )
+    return user
 
 
-@router.post("/refresh", response_model=TokenResponse)
-async def refresh(
-    data: RefreshRequest, request: Request, db: AsyncSession = Depends(get_db)
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(
+    request: Request,
+    response: Response,
+    session_id: str = Cookie(alias="session_id"),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    try:
-        payload = decode_token(data.refresh_token)
-        if payload.get("type") != "refresh":
-            raise ValueError
-        user_id = int(payload["sub"])
-    except JWTError, KeyError, ValueError:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid refresh token")
-
-    user = await user_service.get_by_id(db, user_id)
-    if not user.is_active:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Deactivated account")
+    if session_id:
+        await delete_session(session_id)
+    response.delete_cookie("session_id")
 
     await audit_service.log(
         db,
-        AuditAction.token_refreshed,
+        AuditAction.logout,
         user_id=user.id,
         org_id=user.org_id,
         ip_address=request.client.host,
     )
-
-    return TokenResponse(
-        access_token=create_access_token(str(user.id)),
-        refresh_token=create_refresh_token(str(user.id)),
-    )
+    audit_logger.info(f"Logout: user_id={user.id} from {request.client.host}")
