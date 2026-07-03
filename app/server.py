@@ -1,20 +1,23 @@
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.requests import Request
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute, APIRouter
 from loguru import logger
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import admin
-from app.db.redis import redis_client
 from app.api.routes.auth import router as auth_router
 from app.api.routes.file import router as file_router
 from app.api.routes.org import router as org_router
 from app.api.routes.user import router as user_router
 from app.core import logging
 from app.core.config import settings
+from app.core.redis import redis_client
+from app.db.session import get_db
 
 
 @asynccontextmanager
@@ -28,14 +31,17 @@ async def app_lifespan(app: FastAPI):
     # sqladmin
     admin.setup(app)
 
+    # verify redis readiness, fail fast if not
+    await redis_client.ping()
+
     logger.info("API server started.")
 
     yield
 
     # close redis pool
     await redis_client.aclose()
-    logger.info("API server shuts down.")
 
+    logger.info("API server stopped.")
 
 def custom_generate_unique_id(route: APIRoute) -> str:
     return f"{route.tags}-{route.name}"
@@ -76,7 +82,7 @@ api.include_router(user_router)
 api.include_router(org_router)
 api.include_router(file_router)
 
-# mounting all routes
+# mount all routes into app
 app.include_router(api)
 
 
@@ -85,16 +91,46 @@ async def home():
     return {"message": f"Hello from {settings.API_TITLE} API Server !"}
 
 
-# check the connection establishment
-@app.get("/health")
-async def health_check():
-    content = {"status": "OK"}
-    return JSONResponse(content, status_code=200)
-
-
-@app.get("/uptime")
+@app.get(
+    "/uptime",
+    summary="Get application uptime",
+    description="Returns the number of seconds elapsed since the application started.",
+)
 async def uptime(request: Request):
     return JSONResponse(
         content={"uptime_seconds": int(time.time() - request.app.state.started_at)},
         status_code=200,
+    )
+
+
+@app.get(
+    "/health",
+    summary="Check application health",
+    description="Checks the health of the database and Redis. Returns HTTP 200 when all dependencies are healthy, otherwise HTTP 503 with individual check results.",
+)
+async def health(db: AsyncSession = Depends(get_db)):
+
+    async def _check_db() -> dict:
+        try:
+            await db.execute(text("SELECT 1"))
+            return {"status": "ok"}
+        except Exception as exc:
+            return {"status": "error", "detail": str(exc)}
+
+    async def _check_redis() -> dict:
+        try:
+            await redis_client.ping()
+            return {"status": "ok"}
+        except Exception as exc:
+            return {"status": "error", "detail": str(exc)}
+
+    checks = {
+        "db": await _check_db(),
+        "redis": await _check_redis(),
+    }
+
+    all_ok = all(c["status"] == "ok" for c in checks.values())
+    return JSONResponse(
+        content={"status": "ok" if all_ok else "degraded", "checks": checks},
+        status_code=200 if all_ok else 503,
     )
