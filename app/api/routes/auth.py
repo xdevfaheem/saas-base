@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.api.schemas.user import UserCreate, UserLogin, UserResponse
 from app.core.config import settings
+from app.core.limiter import limiter
 from app.core.logging import audit_logger
 from app.db.crud import audit as audit_service
 from app.db.crud import org as org_service
@@ -18,10 +19,15 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.post(
-    "/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED
+    "/register",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
 )
+@limiter.limit("3/hour")
 async def register(
-    data: UserCreate, request: Request, db: AsyncSession = Depends(get_db)
+    data: UserCreate,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
 ):
     # auto-create (or find) the organisation
     org = await org_service.get_or_create(db, data.org_name)
@@ -45,7 +51,11 @@ async def register(
     return user
 
 
-@router.post("/login", response_model=UserResponse)
+@router.post(
+    "/login",
+    response_model=UserResponse,
+)
+@limiter.limit("5/minute")
 async def login(
     data: UserLogin,
     request: Request,
@@ -90,6 +100,7 @@ async def login(
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("10/minute")
 async def logout(
     request: Request,
     response: Response,

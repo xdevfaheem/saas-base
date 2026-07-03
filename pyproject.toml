@@ -16,6 +16,7 @@ dependencies = [
     "pydantic-settings>=2.14.2",
     "python-magic>=0.4.27",
     "redis[hiredis]>=8.0.1",
+    "slowapi>=0.1.10",
     "sqladmin[full]>=0.27.2",
     "sqlalchemy>=2.0.51",
 ]
