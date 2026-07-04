@@ -48,7 +48,7 @@ def custom_generate_unique_id(route: APIRoute) -> str:
 
 
 app = FastAPI(
-    title=settings.API_TITLE,
+    title=settings.APP_NAME,
     summary=settings.API_SUMMARY,
     version=settings.API_VERSION,
     debug=(not settings.is_production),
@@ -88,7 +88,7 @@ app.include_router(api)
 
 @app.get("/")
 async def home():
-    return {"message": f"Hello from {settings.API_TITLE} API Server !"}
+    return {"message": f"Hello from {settings.APP_NAME} API Server !"}
 
 
 @app.get(

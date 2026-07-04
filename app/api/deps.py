@@ -7,6 +7,7 @@ from app.db.session import get_db
 from app.services.session import get_user_id
 
 
+# Authenticated and active users only
 async def get_current_user(
     session_id: str | None = Cookie(default=None, alias="session_id"),
     db: AsyncSession = Depends(get_db),
@@ -24,7 +25,18 @@ async def get_current_user(
     return user
 
 
+# Admins only
 async def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != Role.admin:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admins only")
+    return user
+
+
+# Verified users only
+async def require_verified(user: User = Depends(get_current_user)) -> User:
+    if not user.is_verified:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Email address not verified. Check your inbox for a verification link.",
+        )
     return user

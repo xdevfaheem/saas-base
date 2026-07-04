@@ -88,6 +88,25 @@ async def fake_redis():
     await fake.aclose()
 
 
+@pytest.fixture(autouse=True)
+def reset_rate_limiter():
+    """Disable the slowapi rate limiter for the duration of each test.
+
+    slowapi's in-memory storage accumulates counts across the test session, and
+    the ASGI test transport doesn't provide a real ``Response`` object that
+    slowapi's header-injection code expects.  Disabling the limiter is the
+    canonical approach for test suites (see slowapi docs).
+    """
+    from app.core.limiter import limiter
+    limiter.enabled = False
+    # Also reset storage so counts don't accumulate if enabled is toggled
+    storage = limiter._limiter.storage
+    if hasattr(storage, "reset"):
+        storage.reset()
+    yield
+    limiter.enabled = True
+
+
 # ---------------------------------------------------------------------------
 # Storage (mock — no R2 calls)
 # ---------------------------------------------------------------------------

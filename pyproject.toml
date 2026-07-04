@@ -5,11 +5,13 @@ description = "A lean saas backend boilerplate, that can be used as base/foundat
 requires-python = ">=3.14"
 dependencies = [
     "aiobotocore>=3.7.0",
+    "aiosmtplib>=5.1.2",
     "aiosqlite>=0.22.1",
     "alembic>=1.18.5",
     "asyncpg>=0.31.0",
     "fastapi[standard-no-fastapi-cloud-cli]>=0.138.2",
     "httpx>=0.28.1",
+    "itsdangerous>=2.2.0",
     "loguru>=0.7.3",
     "pwdlib[argon2]>=0.3.0",
     "pydantic>=2.13.4",
