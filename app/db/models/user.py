@@ -37,6 +37,10 @@ class User(Base):
     full_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
     role: Mapped[Role] = mapped_column(Enum(Role), default=Role.member, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow
     )
@@ -63,6 +67,7 @@ class UserAdmin(ModelView, model=User):
         User.email,
         User.role,
         User.is_active,
+        User.is_verified,
         User.created_at,
     ]
     column_searchable_list = [User.full_name, User.email]

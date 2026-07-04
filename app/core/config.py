@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class AppSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    API_TITLE: str
+    APP_NAME: str
     API_VERSION: str = "1.0.0"
     API_SUMMARY: str | None = None
 
@@ -35,6 +35,26 @@ class AppSettings(BaseSettings):
     R2_BUCKET_NAME: str | None = None
     R2_ENDPOINT_URL: str | None = None
     R2_REGION: str = "auto"
+
+    # billing (Dodo Payments MoR)
+    DODO_API_KEY: str = ""
+    DODO_WEBHOOK_KEY: str = ""
+    DODO_ENV: Literal["test_mode", "live_mode"] = "test_mode"
+
+    SMTP_HOST: str = "localhost"
+    SMTP_PORT: int = 1025
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_TLS: bool = False
+    SMTP_STARTTLS: bool = False
+    EMAIL_FROM: str = "noreply@example.com"
+
+    # used to build links in emails
+    FRONTEND_URL: str = "http://localhost:3000"  # public base URL of the frontend (used in email links)
+
+    # token TTLs
+    EMAIL_VERIFY_EXPIRE_HOURS: int = 24
+    EMAIL_RESET_EXPIRE_HOURS: int = 1
 
     # file upload size limit
     MAX_FILE_SIZE_MB: int = 25

@@ -1,9 +1,10 @@
 from fastapi import status
 from fastapi.exceptions import HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas.user import UserCreate, UserPasswordUpdate, UserUpdate
+from app.core.utils import _utcnow
 from app.db.models.user import User
 from app.services.auth import hash_password, verify_password
 
@@ -70,6 +71,12 @@ async def update_user(db: AsyncSession, user_id: int, data: UserUpdate) -> User:
     return user
 
 
+async def verify_user(db: AsyncSession, user: User) -> None:
+    user.is_verified = True
+    user.verified_at = _utcnow()
+    await db.flush()
+
+
 async def change_password(
     db: AsyncSession, user_id: int, data: UserPasswordUpdate
 ) -> None:
@@ -97,4 +104,9 @@ async def set_active(db: AsyncSession, user_id: int, is_active: bool) -> User:
 async def delete_user(db: AsyncSession, user_id: int) -> None:
     user = await get_by_id(db, user_id)
     await db.delete(user)
+    await db.flush()
+
+
+async def set_password(db: AsyncSession, user: User, new_password: str) -> None:
+    user.hashed_password = hash_password(new_password)
     await db.flush()
