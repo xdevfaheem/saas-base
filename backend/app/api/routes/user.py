@@ -73,6 +73,7 @@ async def change_password(
         ip_address=request.client.host,
     )
     audit_logger.info(f"Password changed: user_id={user.id} from {request.client.host}")
+    return {"detail": "Password updated successfully."}
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)

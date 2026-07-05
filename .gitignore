@@ -5,10 +5,10 @@ build/
 dist/
 wheels/
 *.egg-info
+*/.env
 
-.venv/
-.env
-.logs
+backend/.venv/
+backend/.logs
 
 # local/test
-sqlite.db
+backend/sqlite.db

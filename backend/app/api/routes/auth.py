@@ -43,6 +43,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 async def register(
     data: UserCreate,
     request: Request,
+    response: Response,
     db: AsyncSession = Depends(get_db),
 ):
     org = await org_service.get_or_create(db, data.org_name)
@@ -179,6 +180,7 @@ async def verify_email(
 @limiter.limit("3/hour")
 async def resend_verification(
     request: Request,
+    response: Response,
     user: User = Depends(get_current_user),
 ) -> dict:
     if user.is_verified:
@@ -198,6 +200,7 @@ async def resend_verification(
 @limiter.limit("3/hour")
 async def request_password_reset(
     request: Request,
+    response: Response,
     data: PasswordResetRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
