@@ -25,25 +25,32 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY . .
 
+# ensure entrypoint is executable before it's copied to the final stage
+RUN chmod +x entrypoint.sh
+
 
 FROM python:3.14-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libmagic1 \
+    file \
+ && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 ENV PATH="/app/.venv/bin:$PATH"
 
+# copy the built app
 COPY --from=builder /app /app
 
-# non-root user
-RUN useradd -m appuser
+# non-root user (after the copy so ownership is consistent)
+RUN useradd -m -u 1000 appuser
 USER appuser
-
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
 
 EXPOSE 8000
 
-# no. of gunicorn worker processes (ovverride in docker-compose or .env)
+# no. of gunicorn worker processes (override in docker compose or .env)
 ENV WEB_CONCURRENCY=2
 
-ENTRYPOINT ["/entrypoint.sh"]
+ENTRYPOINT ["/app/entrypoint.sh"]
+
