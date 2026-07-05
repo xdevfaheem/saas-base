@@ -1,7 +1,7 @@
 [project]
-name = "saas-base"
+name = "backend"
 version = "0.1.0"
-description = "A lean saas backend boilerplate, that can be used as base/foundation for all my new projects"
+description = "Backend boilerplate for my Saas applications"
 requires-python = ">=3.14"
 dependencies = [
     "aiobotocore>=3.7.0",
