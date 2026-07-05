@@ -66,25 +66,30 @@ async def fake_redis():
     Swap every module's local redis_client binding with an in-process fake.
 
     Because each module does `from app.core.redis import redis_client`, each
-    gets its own name binding. We patch all three call sites:
+    gets its own name binding. We patch all call sites:
       - app.core.redis          (source of truth, and health route)
       - app.services.session    (session create/read/delete)
+      - app.api.routes.billing  (webhook idempotency check)
     """
     import app.core.redis as core_redis
     import app.services.session as svc_session
+    import app.api.routes.billing as billing_route
 
     fake = FakeRedis(decode_responses=True)
 
     original_core = core_redis.redis_client
     original_session = svc_session.redis_client
+    original_billing = billing_route.redis_client
 
     core_redis.redis_client = fake
     svc_session.redis_client = fake
+    billing_route.redis_client = fake
 
     yield fake
 
     core_redis.redis_client = original_core
     svc_session.redis_client = original_session
+    billing_route.redis_client = original_billing
     await fake.aclose()
 
 

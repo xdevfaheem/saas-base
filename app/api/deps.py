@@ -40,3 +40,15 @@ async def require_verified(user: User = Depends(get_current_user)) -> User:
             "Email address not verified. Check your inbox for a verification link.",
         )
     return user
+
+
+# Active subscribers only (HTTP 402 if not on an active/trialing plan)
+async def require_subscription(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    from app.db.crud import org as org_crud
+    org = await org_crud.get_by_id(db, user.org_id)
+    if org.subscription_status not in ("active", "trialing"):
+        raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED, "Active subscription required")
+    return user

@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import admin
 from app.api.routes.auth import router as auth_router
+from app.api.routes.billing import router as billing_router
 from app.api.routes.file import router as file_router
 from app.api.routes.org import router as org_router
 from app.api.routes.user import router as user_router
@@ -72,6 +73,10 @@ app = FastAPI(
             "name": "Files",
             "description": "Endpoints for file management.",
         },
+        {
+            "name": "Billing",
+            "description": "Endpoints for subscription billing operations",
+        },
     ],
 )
 
@@ -81,6 +86,7 @@ api.include_router(auth_router)
 api.include_router(user_router)
 api.include_router(org_router)
 api.include_router(file_router)
+api.include_router(billing_router)
 
 # mount all routes into app
 app.include_router(api)
