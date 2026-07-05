@@ -13,7 +13,7 @@ Ref,
 - https://docs.dodopayments.com/developer-resources/fastapi-boilerplate
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from dodopayments import AsyncDodoPayments
 from dodopayments.types.unwrap_webhook_event import UnwrapWebhookEvent
@@ -85,7 +85,9 @@ def _customer_id(data) -> str:
     return ""
 
 
-async def _set_subscription_status(db: AsyncSession, data, new_status: str) -> None:
+async def _set_subscription_status(
+    db: AsyncSession, data, new_status: str, event_ts: datetime
+) -> None:
     subscription_id: str = getattr(data, "subscription_id", None) or ""
     if not subscription_id:
         return
@@ -97,24 +99,31 @@ async def _set_subscription_status(db: AsyncSession, data, new_status: str) -> N
     if org is None:
         return
 
+    # reject stale/out-of-order deliveries
+    if org.last_billing_event_at and event_ts < org.last_billing_event_at:
+        logger.info(f"Ignoring stale event for sub={subscription_id} (ts={event_ts})")
+        return
+
     org.subscription_id = subscription_id
     org.subscription_status = new_status
     product_id: str = getattr(data, "product_id", None) or ""
     if product_id:
         org.plan = product_id
 
-    # store Dodo customer_id on first activation so the portal works
+    # store dodo customer id, so billing portal works for them, hereafter
     if customer_id and not org.dodo_customer_id:
         org.dodo_customer_id = customer_id
 
-    # set trial window if dodo includes trial_period_days on the event
+    # set trail window if enabled on checkout (dodo includes if so)
     trial_days: int = getattr(data, "trial_period_days", None) or 0
     if trial_days and new_status == "active":
         org.trial_ends_at = _utcnow() + timedelta(days=trial_days)
+
+    org.last_billing_event_at = event_ts
     await db.flush()
 
 
-async def _sync_from_updated(db: AsyncSession, data) -> None:
+async def _sync_from_updated(db: AsyncSession, data, event_ts: datetime) -> None:
     subscription_id: str = getattr(data, "subscription_id", None) or ""
     if not subscription_id:
         return
@@ -134,48 +143,45 @@ async def _sync_from_updated(db: AsyncSession, data) -> None:
     org = await org_crud.find_billing_org(
         db, subscription_id=subscription_id, dodo_customer_id=customer_id
     )
-    if org is None or org.subscription_status == new_status:
+    if org is None:
         return
 
-    org.subscription_status = new_status
+    if org.last_billing_event_at and event_ts < org.last_billing_event_at:
+        logger.info(f"Ignoring stale event for sub={subscription_id} (ts={event_ts})")
+        return
+
+    if org.subscription_status != new_status:
+        org.subscription_status = new_status
     if customer_id and not org.dodo_customer_id:
         org.dodo_customer_id = customer_id
+
+    org.last_billing_event_at = event_ts
     await db.flush()
 
 
 async def process_billing_event(db: AsyncSession, event: UnwrapWebhookEvent) -> None:
-    """
-    Route webhook event to the appropriate handler.
-    To extend/support for a new event, i should just add a case here and write a handler.
-    """
     data = event.data
+    ts = event.timestamp
+    event_ts = ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
 
     match event.type:
         case "subscription.active" | "subscription.renewed":
-            await _set_subscription_status(db, data, "active")
-
+            await _set_subscription_status(db, data, "active", event_ts)
         case "subscription.on_hold":
-            await _set_subscription_status(db, data, "paused")
-
+            await _set_subscription_status(db, data, "paused", event_ts)
         case "subscription.cancelled" | "subscription.expired":
-            await _set_subscription_status(db, data, "cancelled")
-
+            await _set_subscription_status(db, data, "cancelled", event_ts)
         case "subscription.failed":
-            # terminal, mandate creation failed; subscription cannot be reactivated
-            await _set_subscription_status(db, data, "failed")
-
+            await _set_subscription_status(db, data, "failed", event_ts)
         case "subscription.updated":
-            # fires on any field change; syncs status from data.status
-            await _sync_from_updated(db, data)
-
+            await _sync_from_updated(db, data, event_ts)
         case "payment.succeeded":
-            # money movement event, logged
             logger.debug(
                 f"payment.succeeded received "
                 f"(sub={getattr(data, 'subscription_id', None)}, "
                 f"cust={getattr(getattr(data, 'customer', None), 'customer_id', None)})"
             )
-
+            # Payment object with amount/currency, etc
+            # may want to do something with it in inheriting projects
         case _:
             logger.debug(f"Unknown (ignored) event type: {event.type}")
-            pass  # Unknown events silently accepted

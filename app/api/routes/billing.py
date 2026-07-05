@@ -163,18 +163,22 @@ async def billing_webhook(
     except Exception:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid webhook signature")
 
-    # idempotency check via redis (atomic)
+    # idempotency check via redis (atomic), claim/release pattern
+    # claim with nx +  short ttl before processing, delete on failure (so retries are retried),
+    # extend TTL on success (so retries become no-ops).
     # checking webhook-id to prevent duplicate processing (prone to happen coz of dodo retries)
     key = f"dodo:webhook:{webhook_id}"
-    is_new = await redis_client.set(key, "1", ex=60 * 60 * 24, nx=True)  # 24h TTL
-    if not is_new:
+    claimed = await redis_client.set(key, "processing", ex=120, nx=True)
+    if not claimed:
         return {"received": True}
 
     # event processing
     try:
         await billing_svc.process_billing_event(db, event)
+        await redis_client.set(key, "done", ex=60 * 60 * 24)
         logger.info(f"Successfully processed event: {event.type} ({webhook_id})")
     except Exception as e:
+        await redis_client.delete(key)
         logger.error(f"Error processing webhook {webhook_id}: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail="Internal server error")
 
