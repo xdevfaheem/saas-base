@@ -32,3 +32,31 @@ async def get_by_id(db: AsyncSession, org_id: int) -> Organisation:
     if not org:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Organisation not found")
     return org
+
+
+async def find_billing_org(
+    db: AsyncSession,
+    subscription_id: str,
+    dodo_customer_id: str,
+):
+    """Lookup the org by subscription_id first, then fall back to customer_id."""
+
+    if subscription_id:
+        result = await db.execute(
+            select(Organisation)
+            .where(Organisation.subscription_id == subscription_id)
+            .limit(1)
+        )
+        org = result.scalar_one_or_none()
+        if org:
+            return org
+
+    if dodo_customer_id:
+        result = await db.execute(
+            select(Organisation)
+            .where(Organisation.dodo_customer_id == dodo_customer_id)
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
+
+    return None

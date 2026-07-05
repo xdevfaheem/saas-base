@@ -36,10 +36,11 @@ class AppSettings(BaseSettings):
     R2_ENDPOINT_URL: str | None = None
     R2_REGION: str = "auto"
 
-    # billing (Dodo Payments MoR)
-    DODO_API_KEY: str = ""
-    DODO_WEBHOOK_KEY: str = ""
+    # billing
+    DODO_API_KEY: str
+    DODO_WEBHOOK_KEY: str
     DODO_ENV: Literal["test_mode", "live_mode"] = "test_mode"
+    TRIAL_PERIOD_DAYS: int = 0  # 0 = no trial; >0 to offer a free trial on all new subscriptions
 
     SMTP_HOST: str = "localhost"
     SMTP_PORT: int = 1025

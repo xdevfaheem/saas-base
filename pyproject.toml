@@ -9,6 +9,7 @@ dependencies = [
     "aiosqlite>=0.22.1",
     "alembic>=1.18.5",
     "asyncpg>=0.31.0",
+    "dodopayments[aiohttp]>=1.107.0",
     "fastapi[standard-no-fastapi-cloud-cli]>=0.138.2",
     "httpx>=0.28.1",
     "itsdangerous>=2.2.0",

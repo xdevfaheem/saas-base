@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Integer, String
+from sqlalchemy import DateTime, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.utils import _utcnow
@@ -27,6 +27,31 @@ class Organisation(Base):
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
     )
 
+    # billing
+    # these were defined in org table, as im scoping this for b2b,
+    # if b2c billing, just swap these coloumns into user table, that's it
+
+    dodo_customer_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True, default=None
+    )
+    subscription_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True, default=None
+    )
+    # active | trialing | past_due | cancelled | paused
+    subscription_status: Mapped[str | None] = mapped_column(
+        String(32), nullable=True, default=None
+    )
+    plan: Mapped[str | None] = mapped_column(String(128), nullable=True, default=None)
+    trial_ends_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
+
     users: Mapped[list["User"]] = relationship(
         back_populates="organisation", lazy="noload"
+    )
+
+    # enforce that one billing identity maps to only one org.
+    __table_args__ = (
+        UniqueConstraint("subscription_id", name="uq_organisations_subscription_id"),
+        UniqueConstraint("dodo_customer_id", name="uq_organisations_dodo_customer_id"),
     )
