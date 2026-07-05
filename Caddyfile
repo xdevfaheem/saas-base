@@ -1,0 +1,5 @@
+# in prod, should replace it with domain
+
+:80 {
+    reverse_proxy api:8000
+}
