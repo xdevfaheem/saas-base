@@ -23,6 +23,7 @@ Helpers
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -234,7 +235,7 @@ def _make_sub_event(event_type: str, sub_id: str, product_id: str, customer_id: 
         customer=SimpleNamespace(customer_id=customer_id),
         trial_period_days=0,
     )
-    return SimpleNamespace(type=event_type, data=data, business_id="biz_001", timestamp="2026-07-04T00:00:00Z")
+    return SimpleNamespace(type=event_type, data=data, business_id="biz_001", timestamp=datetime(2026, 7, 4, tzinfo=timezone.utc))
 
 
 def _make_payment_event(sub_id: str, customer_id: str):
@@ -242,7 +243,7 @@ def _make_payment_event(sub_id: str, customer_id: str):
         subscription_id=sub_id,
         customer=SimpleNamespace(customer_id=customer_id),
     )
-    return SimpleNamespace(type="payment.succeeded", data=data, business_id="biz_001", timestamp="2026-07-04T00:00:00Z")
+    return SimpleNamespace(type="payment.succeeded", data=data, business_id="biz_001", timestamp=datetime(2026, 7, 4, tzinfo=timezone.utc))
 
 
 @pytest.mark.asyncio
@@ -508,4 +509,3 @@ async def test_portal_returns_url(client: AsyncClient, db: AsyncSession):
     assert resp.status_code == 200
     data = resp.json()
     assert data["portal_url"] == "https://portal.dodopayments.com/session/abc123"
-

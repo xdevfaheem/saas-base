@@ -37,12 +37,15 @@ class Organisation(Base):
     subscription_id: Mapped[str | None] = mapped_column(
         String(128), nullable=True, default=None
     )
-    # active | trialing | past_due | cancelled | paused
+    # active | paused | cancelled | failed
     subscription_status: Mapped[str | None] = mapped_column(
         String(32), nullable=True, default=None
     )
     plan: Mapped[str | None] = mapped_column(String(128), nullable=True, default=None)
     trial_ends_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
+    last_billing_event_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, default=None
     )
 
