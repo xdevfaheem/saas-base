@@ -61,25 +61,45 @@ class User(Base):
 
 # https://smithyhq.github.io/sqladmin/configurations/
 class UserAdmin(ModelView, model=User):
+    name = "User"
+    name_plural = "Users"
+    icon = "fa-solid fa-user"
+    category = "Accounts"
+
     column_list = [
         User.id,
         User.full_name,
         User.email,
+        User.org_id,
         User.role,
         User.is_active,
         User.is_verified,
         User.created_at,
     ]
     column_searchable_list = [User.full_name, User.email]
-    column_sortable_list = [User.is_active, User.role, User.email, User.full_name]
+    column_sortable_list = [
+        User.is_active,
+        User.role,
+        User.email,
+        User.full_name,
+        User.created_at,
+    ]
+    column_default_sort = [(User.created_at, True)]
     column_labels = {
         User.id: "Id",
         User.full_name: "Full Name",
         User.email: "Email",
+        User.org_id: "Org Id",
         User.created_at: "Created at",
         User.role: "Role",
         User.is_active: "Active Status",
     }
     column_export_exclude_list = [User.hashed_password]
+
+    # a raw text field for a bcrypt hash on the edit form is a foot-gun (an
+    # admin can overwrite it with garbage, or copy-paste it out); relationship
+    # collections don't belong on this form either, they're managed elsewhere.
+    form_excluded_columns = [User.hashed_password, User.audit_logs, User.files]
+
     page_size = 20
     page_size_options = [25, 50, 100, 200]
