@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from sqladmin import ModelView
 from sqlalchemy import DateTime, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -58,3 +59,50 @@ class Organisation(Base):
         UniqueConstraint("subscription_id", name="uq_organisations_subscription_id"),
         UniqueConstraint("dodo_customer_id", name="uq_organisations_dodo_customer_id"),
     )
+
+
+class OrganisationAdmin(ModelView, model=Organisation):
+    name = "Organisation"
+    name_plural = "Organisations"
+    icon = "fa-solid fa-building"
+    category = "Accounts"
+
+    column_list = [
+        Organisation.id,
+        Organisation.name,
+        Organisation.slug,
+        Organisation.plan,
+        Organisation.subscription_status,
+        Organisation.trial_ends_at,
+        Organisation.created_at,
+    ]
+    column_searchable_list = [Organisation.name, Organisation.slug]
+    column_sortable_list = [
+        Organisation.name,
+        Organisation.plan,
+        Organisation.subscription_status,
+        Organisation.created_at,
+    ]
+    column_default_sort = [(Organisation.created_at, True)]
+    column_labels = {
+        Organisation.id: "Id",
+        Organisation.name: "Name",
+        Organisation.slug: "Slug",
+        Organisation.plan: "Plan",
+        Organisation.subscription_status: "Subscription Status",
+        Organisation.trial_ends_at: "Trial Ends At",
+        Organisation.created_at: "Created at",
+        Organisation.updated_at: "Updated at",
+    }
+
+    # billing identifiers are written by the payment-provider webhook flow;
+    # leave them visible for support/debugging but don't let an admin hand-edit
+    # them and silently desync billing state from the provider.
+    form_excluded_columns = [
+        Organisation.dodo_customer_id,
+        Organisation.subscription_id,
+        Organisation.users,
+    ]
+
+    page_size = 20
+    page_size_options = [25, 50, 100, 200]

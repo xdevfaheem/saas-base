@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+from sqladmin import ModelView
 from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -35,3 +36,40 @@ class File(Base):
     )
 
     owner: Mapped["User"] = relationship(back_populates="files", lazy="noload")
+
+
+class FileAdmin(ModelView, model=File):
+    name = "File"
+    name_plural = "Files"
+    icon = "fa-solid fa-file"
+    category = "Content"
+
+    column_list = [
+        File.id,
+        File.filename,
+        File.owner_id,
+        File.content_type,
+        File.file_size,
+        File.created_at,
+    ]
+    column_searchable_list = [File.filename, File.owner_id]
+    column_sortable_list = [File.filename, File.file_size, File.created_at]
+    column_default_sort = [(File.created_at, True)]
+    column_labels = {
+        File.id: "Id",
+        File.filename: "Filename",
+        File.owner_id: "Owner Id",
+        File.content_type: "Content Type",
+        File.file_size: "Size (bytes)",
+        File.created_at: "Uploaded at",
+    }
+
+    # storage_key points at the actual bytes in object storage. Letting an
+    # admin retype it here would silently repoint the DB row at different
+    # content, so keep it read-only; files are created via the upload flow,
+    # not from this panel.
+    form_excluded_columns = [File.storage_key, File.owner]
+    can_create = False
+
+    page_size = 20
+    page_size_options = [25, 50, 100, 200]
