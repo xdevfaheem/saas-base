@@ -60,15 +60,6 @@ class AppSettings(BaseSettings):
     # file upload size limit
     MAX_FILE_SIZE_MB: int = 25
 
-    LOGGING_DIR: str = ".logs"
-
-    @computed_field()
-    @property
-    def LOGGING_DIR_PATH(self) -> Path:
-        path = Path(self.LOGGING_DIR)
-        path.mkdir(exist_ok=True)
-        return path
-
     @computed_field()
     @property
     def is_production(self) -> bool:
