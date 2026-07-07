@@ -2,6 +2,7 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.requests import Request
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute, APIRouter
@@ -55,7 +56,9 @@ app = FastAPI(
     debug=(not settings.is_production),
     generate_unique_id_function=custom_generate_unique_id,
     lifespan=app_lifespan,
-    openapi_url=f"{settings.API_PREFIX}/openapi.json",
+    openapi_url=None
+    if settings.is_production  # disable openapi, swagger, redoc on prod
+    else f"{settings.API_PREFIX}/openapi.json",
     openapi_tags=[
         {
             "name": "Authentication",
@@ -78,6 +81,14 @@ app = FastAPI(
             "description": "Endpoints for subscription billing operations",
         },
     ],
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.FRONTEND_URL],
+    allow_credentials=True,  # since cookie are send as creds
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 api = APIRouter(prefix=settings.API_PREFIX)

@@ -68,7 +68,7 @@ class AppSettings(BaseSettings):
     @property
     def API_PREFIX(self) -> str:
         api_major = self.API_VERSION.split(".")[0]
-        return f"/api/v{api_major}"
+        return f"/v{api_major}"
 
 
 settings = AppSettings()
