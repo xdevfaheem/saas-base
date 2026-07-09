@@ -8,9 +8,5 @@ wheels/
 *.env
 
 backend/.venv/
-backend/.logs
-
-# local/test
-backend/sqlite.db
 
 docker-compose.override.yml

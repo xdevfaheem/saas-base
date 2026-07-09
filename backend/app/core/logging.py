@@ -12,7 +12,7 @@ def setup() -> None:
         sys.stdout if settings.is_production else sys.stderr,
         level="INFO" if settings.is_production else "DEBUG",
         enqueue=True,
-        format="{time:HH:mm:ss} | {level} | {name}:{line} | {message}"
+        format="{time:YYYY-MM-DDTHH:mm:ss.SSS}Z | {level} | {name}:{line} | {message}"
         if settings.is_production
         else "<green>{time:DD-MM-YYYY HH:mm:ss}</green> | "
         "<level>{level}</level> | "

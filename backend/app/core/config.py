@@ -1,4 +1,3 @@
-from pathlib import Path
 from typing import Literal
 
 from pydantic import computed_field
@@ -18,7 +17,7 @@ class AppSettings(BaseSettings):
     SECRET_KEY: str  # to generate one, run: openssl rand -hex 32
 
     # sessions
-    REDIS_URL: str = "redis://localhost:6379/0"
+    REDIS_URL: str
     SESSION_EXPIRE_SECONDS: int = 1800  # idle timeout, 30 min
     SESSION_MAX_AGE_SECONDS: int = 60 * 60 * 24 * 30  # absolute cap, 30 days
 
@@ -27,7 +26,7 @@ class AppSettings(BaseSettings):
     ADMIN_PASSWORD: str
 
     # db
-    DATABASE_URI: str = "sqlite+aiosqlite:///./sqlite.db"
+    DATABASE_URI: str
 
     # object storage (going with CF R2)
     R2_ACCESS_KEY_ID: str | None = None
@@ -40,7 +39,9 @@ class AppSettings(BaseSettings):
     DODO_API_KEY: str
     DODO_WEBHOOK_KEY: str
     DODO_ENV: Literal["test_mode", "live_mode"] = "test_mode"
-    TRIAL_PERIOD_DAYS: int = 0  # 0 = no trial; >0 to offer a free trial on all new subscriptions
+    TRIAL_PERIOD_DAYS: int = (
+        0  # 0 = no trial; >0 to offer a free trial on all new subscriptions
+    )
 
     SMTP_HOST: str = "localhost"
     SMTP_PORT: int = 1025
@@ -51,7 +52,9 @@ class AppSettings(BaseSettings):
     EMAIL_FROM: str = "noreply@example.com"
 
     # used to build links in emails
-    FRONTEND_URL: str = "http://localhost:3000"  # public base URL of the frontend (used in email links)
+    FRONTEND_URL: str = (
+        "http://localhost:3000"  # public base URL of the frontend (used in email links)
+    )
 
     # token TTLs
     EMAIL_VERIFY_EXPIRE_HOURS: int = 24

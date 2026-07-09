@@ -7,7 +7,7 @@ A lean, production-ready B2B SaaS backend boilerplate. Built to be cloned, forke
 | Concern | Choice |
 |---|---|
 | Framework | FastAPI (Python 3.14) |
-| Database | PostgreSQL (prod) / SQLite (dev) via SQLAlchemy async |
+| Database | PostgreSQL via SQLAlchemy async |
 | Migrations | Alembic |
 | Sessions | Redis (cookie-based, no JWT) |
 | Storage | Cloudflare R2 (S3-compatible via aiobotocore) |
@@ -17,6 +17,21 @@ A lean, production-ready B2B SaaS backend boilerplate. Built to be cloned, forke
 | Rate limiting | slowapi |
 | Passwords | argon2 via pwdlib |
 | Package manager | uv |
+
+## Infrastructure
+
+| Layer | Service |
+|---|---|
+| Compute | VPS (Docker + Caddy) |
+| Database | Neon (managed Postgres) |
+| Cache / Sessions | Upstash (managed Redis) |
+| Storage | Cloudflare R2 |
+| Frontend | Cloudflare Pages |
+| DNS / CDN | Cloudflare |
+| Domain | Cloudflare Registrar
+| Email | Resend |
+| Payments | Dodo Payments |
+| CI/CD | GitHub Actions |
 
 ## Features
 
@@ -91,26 +106,22 @@ my-project/                     ← monorepo root
     entrypoint.sh
   frontend/
   docker-compose.yml
-  docker-compose.override.yml   # local overrides (e.g. mailpit)
+  docker-compose.override.yml.example  # commit-safe reference for local services
   Caddyfile
-  .env                          # compose-level vars (POSTGRES_*)
-  .env.example
 ```
 
 ---
 
 ## Running locally
 
-Same stack as prod — api, postgres, redis, caddy — all in Docker.
+Local dev runs the same stack as prod (postgres + redis), via `docker-compose.override.yml`. Means, migrations, session behaviour, and query edge cases all work the same locally as they do in production.
 
 **1. Set up env files:**
 
 ```bash
-cp .env.example .env                  # add POSTGRES_PASSWORD
-cp backend/.env.example backend/.env  # add APP_NAME, SECRET_KEY, ADMIN_*
+cp backend/.env.example backend/.env
+cp docker-compose.override.yml.example docker-compose.override.yml
 ```
-
-`DATABASE_URI` and `REDIS_URL` are injected by compose, no need to set them in `backend/.env`.
 
 **2. Build and start:**
 
@@ -118,32 +129,13 @@ cp backend/.env.example backend/.env  # add APP_NAME, SECRET_KEY, ADMIN_*
 docker compose up --build
 ```
 
-API at `http://localhost` — docs at `http://localhost/docs`.
+Compose auto-merges the override, which spins up Postgres, Redis, and Mailpit alongside the api. The api is exposed directly on `http://localhost:8000` (bypassing Caddy) and docs are at `http://localhost:8000/docs`.
 
-Migrations run automatically on startup. After first build, `docker compose up` is enough.
+Migrations run automatically on startup. After the first build, `docker compose up` is enough.
 
-**Email (optional)**
+**Email**
 
-Email defaults to a no-op in local (logs a warning if SMTP is unreachable). To actually see emails,
-We can use [MailPit](https://mailpit.axllent.org/) service, provides web interface to view & test captured emails.
-To enable, just should add a `docker-compose.override.yml`:
-
-```yaml
-services:
-  api:
-    environment:
-      SMTP_HOST: mailpit
-      SMTP_PORT: 1025
-
-  mailpit:
-    image: axllent/mailpit
-    restart: unless-stopped
-    ports:
-      - "8025:8025"
-      - "1025:1025"
-```
-
-Docker Compose auto-merges override files on `up`. Mailpit UI at `http://localhost:8025`.
+[Mailpit](https://mailpit.axllent.org/) is included in the override, it captures all outgoing emails and provides a web UI at `http://localhost:8025`. No SMTP config needed locally.
 
 ---
 
@@ -160,23 +152,10 @@ No external services needed — Redis is faked with `fakeredis`, database uses i
 
 ## Deployment
 
-**Hosting options:**
-- VPS — Hetzner, Digital Ocean, Vultr, etc.
-- Self-host PaaS — Coolify, Dokploy, etc.
-- Serverless — Fly.io, GCP Cloud Run, Railway, Render, etc.
+Hybrid, not pure self-host or pure managed. This would make VPS stateless. If it dies, just docker-compose up on a fresh box and be back, more importantly, no data lost because no data lived there. If I self-host Postgres means, we'd own backups, PITR, and failover, which on getting wrong, corrupts the whole business. [Neon](https://neon.com/) handles all of it. Same story with Redis persistence config, [Upstash](https://upstash.com/) just works and is great. Also I explored, serverless options, but its charge hella lot for what it provides, like 1-core-shared-cpu-512MB cost around $5 in fly.io, an VPS is way better at price to performance ratio. So for the actual app container, though, a VPS beats PaaS pricing hands down, Good breakdown [here](https://servercompass.app/blog/flyio-pricing-breakdown-vs-vps) 
 
-I'm going with VPS. Full control, predictable cost (~$5-10/mo flat), self-hostable services (Redis, Postgres) on the same box with zero egress, and easy to add more projects later, and more importantly opinionated by/for indie devs.
+I'm going with VPS. full control, predictable cost (~$5-10/mo flat), and easy to add more projects later, and more importantly opinionated by/for indie devs, so compute stays on a cheap VPS, data on managed services, where reliability is crucial.
 
-### What goes where
-
-| Layer | Service | Where |
-|---|---|---|
-| Backend API | FastAPI + Gunicorn + Uvicorn workers | VPS (Docker) |
-| Database | PostgreSQL | VPS (Docker) |
-| Cache / Sessions | Redis | VPS (Docker) |
-| Reverse proxy / SSL | Caddy | VPS (Docker, would be move to host when running multiple projects) |
-| Frontend | SPA / SSG | Cloudflare Pages |
-| File storage | Cloudflare R2 | Cloudflare |
 
 ### VPS setup (one-time)
 
@@ -185,7 +164,7 @@ Just install Docker:
 curl -fsSL https://get.docker.com | sh
 ```
 
-Add your SSH public key (or set it when provisioning the VPS):
+Add your SSH public key (or set it when provisioning):
 ```bash
 echo "your-public-key" >> ~/.ssh/authorized_keys
 ```
@@ -197,14 +176,13 @@ echo "your-public-key" >> ~/.ssh/authorized_keys
 git clone git@github.com:you/my-project.git /opt/my-project
 cd /opt/my-project
 
-cp .env.example .env && vim .env
-cp backend/.env.example backend/.env && vim backend/.env
-vim Caddyfile   # replace :80 with your domain for SSL
+cp backend/.env.example backend/.env && vim backend/.env   # fill in DATABASE_URI, REDIS_URL, SECRET_KEY, etc.
+vim Caddyfile                                              # replace :80 with your domain for SSL
 
 docker compose up -d --build
 ```
 
-Point DNS — A record: `your-domain.com` → VPS IP. SSL provisions automatically on first request.
+Point DNS — A record: `api.your-domain.com` → VPS IP. Caddy provisions SSL automatically on first request.
 
 ### CI/CD
 
@@ -214,7 +192,7 @@ Every push to `main` that touches `backend/`: GitHub Actions SSHes into the VPS,
 git push → Actions SSHes VPS → git pull → docker compose up --build --no-deps api
 ```
 
-~30s downtime during the build. Fine for early stage — switch to a registry-based flow (build in CI, pull on VPS) when it actually matters.
+~30s downtime during the build. Fine for early stage, switch to a registry-based flow (build in CI, pull on VPS) when zero-downtime actually matters.
 
 **Required GitHub Secrets** (Settings → Secrets → Actions):
 
@@ -226,17 +204,40 @@ git push → Actions SSHes VPS → git pull → docker compose up --build --no-d
 
 Also set a **Repository Variable**: `VPS_READY = true` to activate deployments (prevents the workflow from failing before the VPS is set up).
 
+### Managed services
+
+**Neon (Postgres)**
+
+1. Create a project at [neon.tech](https://neon.tech)
+2. Copy the **pooled** connection string from the dashboard, Connection Details → toggle "Connection pooling". The hostname changes from `ep-xxxx.region.aws.neon.tech` to `ep-xxxx-pooler.region.aws.neon.tech`. Should use this one, not the direct connection. With multiple Gunicorn workers each holding an async pool, will exhaust Neon's connection limit fast on the direct endpoint.
+3. Paste into `backend/.env` as `DATABASE_URI=postgresql+asyncpg://...?sslmode=require`
+
+The `main` branch is production. Create a `dev` branch in Neon for previews, it's a full copy-on-write clone, costs nothing until we diverge significantly.
+
+**Upstash (Redis)**
+
+1. Create a database at [upstash.com](https://console.upstash.com/redis)
+2. Copy the `rediss://` connection string (TLS endpoint)
+3. Paste into `backend/.env` as `REDIS_URL=rediss://...`
+
+Upstash's free tier covers 10k commands/day, which is plenty for sessions and webhook dedup until we're generating real traffic.
+
+**Resend (Email)**
+
+1. Sign up at [resend.com](https://resend.com) and verify your domain
+2. In `backend/.env`: `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_USER=resend`, `SMTP_PASSWORD=<our API key>`
+
+**Will add more if/as needed**
+
 ### Frontend — Cloudflare Pages
 
-1. Cloudflare Pages → New project → connect GitHub repo
+1. Cloudflare Pages -> New project -> connect GitHub repo
 2. Set **Root directory** to `frontend`
-3. Build command + output directory (e.g. `npm run build` / `dist`)
-4. Add env var: `VITE_API_URL=https://your-domain.com`
+3. Build command + output directory (e.g. `npm run build` / `.svelte-kit/output/client` for static adapter, or as-per adapter)
+4. Add env var: `VITE_API_URL=https://api.your-domain.com`
 5. Connect custom domain
 
 Every push auto-deploys. No workflow needed.
-
-> Works for static output — SvelteKit static adapter, Next.js `output: 'export'`, Astro, Vite SPAs. If you need SSR later, add a Node service to compose and point Caddy at it.
 
 ### Adding a second project to the same VPS
 
@@ -257,16 +258,18 @@ api.project-b.com { reverse_proxy localhost:8002 }
 systemctl reload caddy
 ```
 
-Each project is fully isolated — separate Postgres, Redis, containers.
+Each project is fully isolated — separate api container, managed Neon DB and Upstash redis (per-project).
 
 ### The .env files
 
+All the backend related environment variables, lives in `backend/.env`, The api container loads it directly via `env_file: ./backend/.env` in compose. Should be the same for frontend, clean seperation of concern (SoC ).
+
 | File | Purpose |
 |---|---|
-| `.env` (root) | Compose-level: `POSTGRES_*` |
-| `backend/.env` | App-level: `SECRET_KEY`, `DODO_API_KEY`, SMTP, R2, etc. |
+| `backend/.env` | All api app config: `DATABASE_URI`, `REDIS_URL`, `SECRET_KEY`, `DODO_API_KEY`, SMTP, R2, etc. |
+| `frontend/.env` | All frontend config: `VITE_API_URL`
 
-In production, `DATABASE_URI` and `REDIS_URL` are constructed by compose from root `.env` and injected into the api container — `backend/.env` only needs them for local dev (defaults to SQLite + local Redis).
+In local dev, `DATABASE_URI` and `REDIS_URL` are injected by the compose override (so they override whatever's in `backend/.env`). In prod, they're read directly from `backend/.env`.
 
 ---
 

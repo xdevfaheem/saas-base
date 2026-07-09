@@ -49,8 +49,5 @@ USER appuser
 
 EXPOSE 8000
 
-# no. of gunicorn worker processes (override in docker compose or .env)
-ENV WEB_CONCURRENCY=2
-
 ENTRYPOINT ["/app/entrypoint.sh"]
 
