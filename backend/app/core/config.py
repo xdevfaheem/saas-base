@@ -11,10 +11,13 @@ class AppSettings(BaseSettings):
     API_VERSION: str = "1.0.0"
     API_SUMMARY: str | None = None
 
-    ENVIRONMENT: Literal["local", "production"]
+    ENVIRONMENT: Literal["local", "staging", "production"] = "local"
 
     # auth
     SECRET_KEY: str  # to generate one, run: openssl rand -hex 32
+
+    # error tracking (optional, set in prod to enable)
+    SENTRY_DSN: str | None = None
 
     # sessions
     REDIS_URL: str

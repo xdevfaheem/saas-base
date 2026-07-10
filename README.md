@@ -32,6 +32,7 @@ A lean, production-ready B2B SaaS backend boilerplate. Built to be cloned, forke
 | Email | Resend |
 | Payments | Dodo Payments |
 | CI/CD | GitHub Actions |
+| Error Tracking | Sentry
 
 ## Features
 

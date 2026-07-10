@@ -1,6 +1,7 @@
 import time
 from contextlib import asynccontextmanager
 
+import sentry_sdk
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.requests import Request
@@ -24,6 +25,16 @@ from app.core.limiter import limiter
 from app.core.redis import redis_client
 from app.db.session import get_db
 
+# error, stack trace, performance tracking (optional tho)
+if settings.SENTRY_DSN:
+    sentry_sdk.init(
+        dsn=settings.SENTRY_DSN,
+        environment=settings.ENVIRONMENT,
+        traces_sample_rate=0.2,  # capture 20% of transactions for performance monitoring
+        send_default_pii=False,  # don't send IPs, cookies, auth headers
+        release=settings.API_VERSION,
+    )
+
 
 @asynccontextmanager
 async def app_lifespan(app: FastAPI):
@@ -40,6 +51,7 @@ async def app_lifespan(app: FastAPI):
 
     yield
 
+    # close redis connection pool
     await redis_client.aclose()
 
     logger.info("API server stopped.")
