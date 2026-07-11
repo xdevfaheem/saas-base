@@ -1,8 +1,8 @@
-"""initial tables
+"""initial
 
-Revision ID: 45380017ee5d
+Revision ID: 46bac4534c43
 Revises: 
-Create Date: 2026-07-02 19:47:23.649446
+Create Date: 2026-07-11 15:32:16.994279
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '45380017ee5d'
+revision: str = '46bac4534c43'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -27,7 +27,15 @@ def upgrade() -> None:
     sa.Column('slug', sa.String(length=128), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
-    sa.PrimaryKeyConstraint('id')
+    sa.Column('dodo_customer_id', sa.String(length=128), nullable=True),
+    sa.Column('subscription_id', sa.String(length=128), nullable=True),
+    sa.Column('subscription_status', sa.String(length=32), nullable=True),
+    sa.Column('plan', sa.String(length=128), nullable=True),
+    sa.Column('trial_ends_at', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('last_billing_event_at', sa.DateTime(timezone=True), nullable=True),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('dodo_customer_id', name='uq_organisations_dodo_customer_id'),
+    sa.UniqueConstraint('subscription_id', name='uq_organisations_subscription_id')
     )
     op.create_index(op.f('ix_organisations_slug'), 'organisations', ['slug'], unique=True)
     op.create_table('users',
@@ -38,6 +46,8 @@ def upgrade() -> None:
     sa.Column('full_name', sa.String(length=128), nullable=True),
     sa.Column('role', sa.Enum('admin', 'member', name='role'), nullable=False),
     sa.Column('is_active', sa.Boolean(), nullable=False),
+    sa.Column('is_verified', sa.Boolean(), nullable=False),
+    sa.Column('verified_at', sa.DateTime(timezone=True), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['org_id'], ['organisations.id'], ondelete='CASCADE'),
