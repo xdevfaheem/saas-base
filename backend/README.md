@@ -12,9 +12,15 @@ Session-based auth using Redis + signed cookies (`itsdangerous`). No JWTs, sessi
 - Password reset (email link -> frontend form -> API endpoint)
 - Role-based access (RBAC): `admin` / `member` per organisation
 - Rate limiting on auth endpoints
+- Real client IP extracted from `X-Forwarded-For` via `get_client_ip` dependency (Caddy-safe)
 
 ### Organisations
 Every user belongs to an organisation. The org is the billing entity (B2B scope). If the project scope is B2C, just move the billing columns to the user table — that's it.
+
+**Member invitations**: admins invite new members via a stateless HMAC-signed token (same pattern as email verify/reset). Role (`admin` or `member`) is baked into the signed payload so it can't be tampered with client-side.
+
+- `POST /org/invitations` — admin sends invite to an email address with a specified role (default `member`). Fires invite email async, 202 response. Returns 409 if the email is already registered.
+- `POST /auth/accept-invitation` — invitee sets their password via the token link. Account is created pre-verified (they clicked an emailed link) in the correct org with the embedded role. Token expires in 72h (configurable via `INVITE_EXPIRE_HOURS`).
 
 ### Billing (Dodo Payments)
 Full subscription lifecycle implemented, aligned with Dodo's official [docs](https://docs.dodopayments.com/developer-resources/sdks/python#python) and [integration guide](https://docs.dodopayments.com/developer-resources/integration-guide).
@@ -30,13 +36,13 @@ Webhook events handled: `subscription.active`, `subscription.renewed`, `subscrip
 Trials supported, just should set `TRIAL_PERIOD_DAYS` in env and it's applied to every new checkout automatically.
 
 ### File Storage (Cloudflare R2)
-Upload, download, delete, and presigned URL generation backed by R2. Org-scoped keys. File type validation via `python-magic`.
+Upload, download, delete, and presigned URL generation backed by R2. Org-scoped keys (`files/{owner_id}/{file_id}/{filename}`). File type validation via `python-magic` (reads actual bytes, not just extension).
 
-- `POST /files/upload`
-- `GET /files/{key}/download`
-- `DELETE /files/{key}`
-- `GET /files/{key}/presigned-download`
-- `POST /files/presigned-upload`
+- `POST /files/upload` — upload
+- `GET /files` — list
+- `GET /files/{file_id}` — metadata
+- `GET /files/{file_id}/download` — redirects to presigned R2 URL
+- `DELETE /files/{file_id}`
 
 ### Admin UI
 SQLAdmin mounted at `/admin`. Protected by `ADMIN_USERNAME` / `ADMIN_PASSWORD` from env.

@@ -58,9 +58,9 @@ async def _validate_file(uploaded_file: UploadFile) -> tuple[str, str, bytes]:
 
 
 @router.post(
-    "",
+    "/upload",
     response_model=FileResponse,
-    status_code=status.HTTP_202_ACCEPTED,
+    status_code=status.HTTP_201_CREATED,
     summary="Upload a file to object storage.",
 )
 async def upload_file(

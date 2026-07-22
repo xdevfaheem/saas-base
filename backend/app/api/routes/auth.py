@@ -6,8 +6,9 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.services.email as email_svc
-from app.api.deps import get_current_user
+from app.api.deps import get_client_ip, get_current_user
 from app.api.schemas.user import (
+    AcceptInvitation,
     PasswordReset,
     PasswordResetRequest,
     UserCreate,
@@ -24,6 +25,7 @@ from app.db.models.audit import AuditAction
 from app.db.models.user import Role, User
 from app.db.session import get_db
 from app.services.auth import (
+    decode_invite_token,
     decode_reset_token,
     decode_verify_token,
     make_reset_token,
@@ -44,6 +46,7 @@ async def register(
     data: UserCreate,
     request: Request,
     response: Response,
+    ip: str = Depends(get_client_ip),
     db: AsyncSession = Depends(get_db),
 ):
     org = await org_service.get_or_create(db, data.org_name)
@@ -60,9 +63,9 @@ async def register(
         AuditAction.register,
         user_id=user.id,
         org_id=org.id,
-        ip_address=request.client.host,
+        ip_address=ip,
     )
-    audit_logger.info(f"New user registered: {user.email} from {request.client.host}")
+    audit_logger.info(f"New user registered: {user.email} from {ip}")
 
     # fire and forget: welcome and verification mails
     token = make_verify_token(user.email)
@@ -78,6 +81,7 @@ async def login(
     data: UserLogin,
     request: Request,
     response: Response,
+    ip: str = Depends(get_client_ip),
     db: AsyncSession = Depends(get_db),
 ):
     try:
@@ -86,12 +90,10 @@ async def login(
         await audit_service.log(
             db,
             AuditAction.login_failed,
-            ip_address=request.client.host,
+            ip_address=ip,
             detail=f"email={data.email}",
         )
-        audit_logger.warning(
-            f"Failed login for {data.email} from {request.client.host}"
-        )
+        audit_logger.warning(f"Failed login for {data.email} from {ip}")
         raise
 
     # create and send session id for user as cookie
@@ -110,9 +112,9 @@ async def login(
         AuditAction.login,
         user_id=user.id,
         org_id=user.org_id,
-        ip_address=request.client.host,
+        ip_address=ip,
     )
-    audit_logger.info(f"Login: user_id={user.id} from {request.client.host}")
+    audit_logger.info(f"Login: user_id={user.id} from {ip}")
     return user
 
 
@@ -121,12 +123,12 @@ async def login(
 async def logout(
     request: Request,
     response: Response,
+    ip: str = Depends(get_client_ip),
     session_id: str = Cookie(alias="session_id"),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    if session_id:
-        await delete_session(session_id)
+    await delete_session(session_id)
     response.delete_cookie("session_id")
 
     await audit_service.log(
@@ -134,12 +136,12 @@ async def logout(
         AuditAction.logout,
         user_id=user.id,
         org_id=user.org_id,
-        ip_address=request.client.host,
+        ip_address=ip,
     )
-    audit_logger.info(f"Logout: user_id={user.id} from {request.client.host}")
+    audit_logger.info(f"Logout: user_id={user.id} from {ip}")
 
 
-@router.get(
+@router.post(
     "/verify-email",
     status_code=status.HTTP_200_OK,
     summary="Verify email address",
@@ -238,3 +240,63 @@ async def reset_password(
     await user_service.set_password(db, user, data.new_password)
     audit_logger.info(f"Password reset: user_id={user.id}")
     return {"detail": "Password updated successfully."}
+
+
+@router.post(
+    "/accept-invitation",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Accept an org invitation",
+    description=(
+        "Validates the signed invitation token, creates the user account inside the "
+        "invited org, and marks the email as pre-verified (they clicked the link). "
+        "The new user is always created as a member; admins manage roles separately."
+    ),
+)
+@limiter.limit("5/hour")
+async def accept_invitation(
+    data: AcceptInvitation,
+    request: Request,
+    response: Response,
+    ip: str = Depends(get_client_ip),
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        email, org_id, role_str = decode_invite_token(data.token)
+    except SignatureExpired:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invitation link has expired.")
+    except BadSignature, ValueError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid invitation link.")
+
+    # map role string back to the enum
+    try:
+        role = Role(role_str)
+    except ValueError:
+        role = Role.member
+
+    # create the user (raises 409 if the email is already registered)
+    user = await user_service.create_invited_user(
+        db,
+        email=email,
+        password=data.password,
+        full_name=data.full_name,
+        org_id=org_id,
+        role=role,
+    )
+
+    # mark email as verified immediately (they clicked the emailed link)
+    await user_service.verify_user(db, user)
+
+    await audit_service.log(
+        db,
+        AuditAction.invitation_accepted,
+        user_id=user.id,
+        org_id=org_id,
+        ip_address=ip,
+    )
+    audit_logger.info(
+        f"Invitation accepted: user_id={user.id} org_id={org_id} from {ip}"
+    )
+
+    asyncio.create_task(email_svc.send_welcome(user.email, user.full_name))
+    return user

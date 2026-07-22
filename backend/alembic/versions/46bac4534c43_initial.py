@@ -60,7 +60,7 @@ def upgrade() -> None:
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('org_id', sa.Integer(), nullable=True),
     sa.Column('user_id', sa.Integer(), nullable=True),
-    sa.Column('action', sa.Enum('register', 'login', 'logout', 'login_failed', 'password_change', 'profile_update', 'account_deactivated', 'account_activated', 'account_deleted', 'token_refreshed', name='auditaction'), nullable=False),
+    sa.Column('action', sa.Enum('register', 'login', 'logout', 'login_failed', 'password_change', 'profile_update', 'account_deactivated', 'account_activated', 'account_deleted', 'token_refreshed', 'invitation_sent', 'invitation_accepted', name='auditaction'), nullable=False),
     sa.Column('ip_address', sa.String(length=45), nullable=True),
     sa.Column('detail', sa.Text(), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),

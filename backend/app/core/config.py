@@ -62,6 +62,7 @@ class AppSettings(BaseSettings):
     # token TTLs
     EMAIL_VERIFY_EXPIRE_HOURS: int = 24
     EMAIL_RESET_EXPIRE_HOURS: int = 1
+    INVITE_EXPIRE_HOURS: int = 72  # org invite links expire after 3 days
 
     # file upload size limit
     MAX_FILE_SIZE_MB: int = 25

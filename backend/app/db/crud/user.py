@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas.user import UserCreate, UserPasswordUpdate, UserUpdate
 from app.core.utils import _utcnow
-from app.db.models.user import User
+from app.db.models.user import Role, User
 from app.services.auth import hash_password, verify_password
 
 
@@ -39,6 +39,30 @@ async def create_user(db: AsyncSession, data: UserCreate, org_id: int) -> User:
         email=data.email,
         hashed_password=hash_password(data.password),
         full_name=data.full_name,
+    )
+    db.add(user)
+    await db.flush()
+    await db.refresh(user)
+    return user
+
+
+async def create_invited_user(
+    db: AsyncSession,
+    email: str,
+    password: str,
+    org_id: int,
+    full_name: str | None = None,
+    role: Role = Role.member,
+) -> User:
+    if await get_by_email(db, email):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
+
+    user = User(
+        org_id=org_id,
+        email=email,
+        hashed_password=hash_password(password),
+        full_name=full_name,
+        role=role,
     )
     db.add(user)
     await db.flush()

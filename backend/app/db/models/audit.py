@@ -24,6 +24,8 @@ class AuditAction(str, enum.Enum):
     account_activated = "account_activated"
     account_deleted = "account_deleted"
     token_refreshed = "token_refreshed"
+    invitation_sent = "invitation_sent"
+    invitation_accepted = "invitation_accepted"
 
 
 class AuditLog(Base):

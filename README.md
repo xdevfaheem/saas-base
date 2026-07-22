@@ -45,7 +45,7 @@ saas-base/                          ← monorepo root
       api/
         routes/                     # auth, billing, file, org, user
         schemas/                    # Pydantic request/response models
-        deps.py                     # reusable dependencies (auth, RBAC, subscription gate)
+        deps.py                     # reusable dependencies (auth, RBAC, subscription gate, client IP)
       core/
         config.py                   # all settings via pydantic-settings + .env
         redis.py                    # shared Redis client

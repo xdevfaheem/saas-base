@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, require_admin
+from app.api.deps import get_client_ip, get_current_user, require_admin
 from app.api.schemas.user import (
     UserPasswordUpdate,
     UserResponse,
@@ -42,6 +42,7 @@ async def me(user: User = Depends(get_current_user)):
 async def update_me(
     data: UserUpdate,
     request: Request,
+    ip: str = Depends(get_client_ip),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -51,7 +52,7 @@ async def update_me(
         AuditAction.profile_update,
         user_id=user.id,
         org_id=user.org_id,
-        ip_address=request.client.host,
+        ip_address=ip,
     )
     audit_logger.info(f"Profile updated: user_id={user.id}")
     return updated
@@ -61,6 +62,7 @@ async def update_me(
 async def change_password(
     data: UserPasswordUpdate,
     request: Request,
+    ip: str = Depends(get_client_ip),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -70,15 +72,16 @@ async def change_password(
         AuditAction.password_change,
         user_id=user.id,
         org_id=user.org_id,
-        ip_address=request.client.host,
+        ip_address=ip,
     )
-    audit_logger.info(f"Password changed: user_id={user.id} from {request.client.host}")
+    audit_logger.info(f"Password changed: user_id={user.id} from {ip}")
     return {"detail": "Password updated successfully."}
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_me(
     request: Request,
+    ip: str = Depends(get_client_ip),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -87,7 +90,7 @@ async def delete_me(
         AuditAction.account_deleted,
         user_id=user.id,
         org_id=user.org_id,
-        ip_address=request.client.host,
+        ip_address=ip,
     )
     audit_logger.warning(f"Account self-deleted: user_id={user.id}")
     await user_service.delete_user(db, user.id)
@@ -104,6 +107,7 @@ async def get_user(user_id: int, db: AsyncSession = Depends(get_db)):
 async def delete_user(
     user_id: int,
     request: Request,
+    ip: str = Depends(get_client_ip),
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
@@ -112,7 +116,7 @@ async def delete_user(
         AuditAction.account_deleted,
         user_id=user_id,
         org_id=admin.org_id,
-        ip_address=request.client.host,
+        ip_address=ip,
         detail=f"deleted by admin_id={admin.id}",
     )
     audit_logger.warning(

@@ -86,3 +86,17 @@ async def send_password_reset(to: str, token: str) -> None:
         expire_hours=str(settings.EMAIL_RESET_EXPIRE_HOURS),
     )
     await _send(to=to, subject=f"Reset your password — {settings.APP_NAME}", html=html)
+
+
+async def send_invitation(to: str, as_role: str, org_name: str, inviter_name: str, token: str) -> None:
+    """Send an org invitation link."""
+    url = f"{settings.FRONTEND_URL}/accept-invitation?token={token}"
+    html = _render(
+        "invite",
+        org_name=org_name,
+        inviter_name=inviter_name,
+        role=as_role,
+        url=url,
+        expire_hours=str(settings.INVITE_EXPIRE_HOURS),
+    )
+    await _send(to=to, subject=f"You've been invited to join {org_name} on {settings.APP_NAME}", html=html)

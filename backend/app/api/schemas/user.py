@@ -55,3 +55,14 @@ class PasswordResetRequest(BaseModel):
 class PasswordReset(BaseModel):
     token: str
     new_password: str = Field(min_length=8)
+
+
+class InviteRequest(BaseModel):
+    email: EmailStr
+    role: Role = Role.member
+
+
+class AcceptInvitation(BaseModel):
+    token: str
+    password: str = Field(min_length=8)
+    full_name: Optional[str] = Field(default=None, max_length=128)

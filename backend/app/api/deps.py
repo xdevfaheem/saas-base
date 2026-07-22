@@ -1,10 +1,23 @@
-from fastapi import Cookie, Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.crud import user as user_service
 from app.db.models.user import Role, User
 from app.db.session import get_db
 from app.services.session import get_user_id
+
+
+def get_client_ip(request: Request) -> str:
+
+    # ip adress of the client
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        ip = forwarded.split(",")[0]
+    elif request.client:
+        ip = request.client.host
+    else:
+        ip = "127.0.0.1"
+    return ip
 
 
 # Authenticated and active users only
@@ -48,7 +61,10 @@ async def require_subscription(
     db: AsyncSession = Depends(get_db),
 ) -> User:
     from app.db.crud import org as org_crud
+
     org = await org_crud.get_by_id(db, user.org_id)
-    if org.subscription_status not in ("active", "trialing"):
-        raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED, "Active subscription required")
+    if org.subscription_status != "active":
+        raise HTTPException(
+            status.HTTP_402_PAYMENT_REQUIRED, "Active subscription required"
+        )
     return user

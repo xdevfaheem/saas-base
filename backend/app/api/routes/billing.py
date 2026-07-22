@@ -90,9 +90,8 @@ async def cancel_subscription(
             "No active subscription to cancel.",
         )
 
+    # status update will be handed by webhook
     await billing_svc.cancel_subscription(org.subscription_id)
-
-    org.subscription_status = "cancelled"
     await db.flush()
 
 
