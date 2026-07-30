@@ -1,19 +1,16 @@
-FROM node:22-alpine AS deps
+FROM node:22-alpine AS build
+RUN npm install -g pnpm
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
-RUN npm install -g pnpm && pnpm install --frozen-lockfile
-
-FROM deps AS builder
-WORKDIR /app
-COPY openapi.json ./openapi.json
-WORKDIR /app/frontend
+RUN pnpm install --frozen-lockfile
+COPY openapi.json /app/openapi.json
 COPY frontend/ .
 RUN pnpm run build
 
-FROM node:22-alpine AS runner
+FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=builder /app/frontend/build ./build
-COPY --from=builder /app/frontend/package.json ./package.json
+COPY --from=build /app/frontend/build ./build
+COPY --from=build /app/frontend/package.json ./
 EXPOSE 3000
 CMD ["node", "build"]

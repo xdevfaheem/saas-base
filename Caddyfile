@@ -1,12 +1,21 @@
 # local dev doesn't use caddy; frontend and backend are served directly through their own ports:
 #   api:      http://localhost:8000
-#   frontend: http://localhost:5173
+#   frontend: http://localhost:3000
 # in prod, replace with actual domains, caddy auto-provisions SSL
 
-api.yourdomain.com {
+# like this,
+# api.domain.com {
+#     reverse_proxy api:8000
+# }
+# 
+# domain.com, www.domain.com {
+#     reverse_proxy web:3000
+# }
+
+:8000 {
     reverse_proxy api:8000
 }
 
-yourdomain.com, www.yourdomain.com {
+:3000 {
     reverse_proxy web:3000
 }

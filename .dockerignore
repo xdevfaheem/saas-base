@@ -1,0 +1,13 @@
+# python's
+__pycache__/
+*.py[oc]
+*.egg-info/
+build/
+dist/
+wheels/
+backend/.venv/
+
+# node trashs
+frontend/node_modules/
+frontend/.svelte-kit/
+frontend/build/

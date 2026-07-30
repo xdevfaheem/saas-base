@@ -102,7 +102,15 @@ docker compose -f docker-compose.dev.yml up
 
 This spins up postgres, redis, and mailpit for local dev/test, nothing else. Services bind to localhost so uvicorn and the Vite dev server can reach them directly.
 
-**4. Run api and frontend in separate panes** (tmux works great here):
+**4. Run DB migration**
+
+```bash
+uv run alembic upgrade head
+```
+
+Run this once after starting up fresh db service.
+
+**5. Run api and frontend in separate panes**:
 
 ```bash
 # backend pane (inside backend/)
@@ -112,7 +120,7 @@ uv run uvicorn app.server:app --reload
 pnpm run dev
 ```
 
-API at `http://localhost:8000`, frontend at `http://localhost:5173`, Mailpit at `http://localhost:8025`.
+API at `http://localhost:8000`, frontend at `http://localhost:3000`, Mailpit at `http://localhost:8025`.
 
 See [backend/README.md](backend/README.md) for migrations, tests, and extending the API. See [frontend/README.md](frontend/README.md) for client generation and route patterns.
 
@@ -220,6 +228,6 @@ Each project is fully isolated — separate containers, separate managed DB and 
 | File | Purpose |
 |---|---|
 | `backend/.env` | All api config: `DATABASE_URI`, `REDIS_URL`, `SECRET_KEY`, `DODO_API_KEY`, SMTP, R2, etc. |
-| `frontend/.env` | `VITE_API_URL` — the public base URL of the api |
+| `frontend/.env` | `VITE_API_URL` - vite loads this in vite dev/build, it taken as runtime var in dev, and VITE_* vars is bundled in prod|
 
 In local dev, `DATABASE_URI` and `REDIS_URL` point at the `docker-compose.dev.yml` services (`localhost:5432`, `localhost:6379`). In prod they're your Neon/Upstash URLs.

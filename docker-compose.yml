@@ -20,7 +20,7 @@ services:
 
   web:
     build:
-      context: .               # repo root, to give Dockerfile access to openapi.json
+      context: .  # repo root, to give Dockerfile access to openapi.json
       dockerfile: frontend/Dockerfile
     restart: unless-stopped
     env_file: ./frontend/.env
