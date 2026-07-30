@@ -8,7 +8,7 @@ class AppSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     APP_NAME: str
-    API_VERSION: str = "1.0.0"
+    API_VERSION: str = "0.0.1"
     API_SUMMARY: str | None = None
 
     ENVIRONMENT: Literal["local", "staging", "production"] = "local"
@@ -54,7 +54,7 @@ class AppSettings(BaseSettings):
     SMTP_STARTTLS: bool = False
     EMAIL_FROM: str = "noreply@example.com"
 
-    # used to build links in emails
+    # used for CORS and to build links in emails
     FRONTEND_URL: str = (
         "http://localhost:3000"  # public base URL of the frontend (used in email links)
     )
@@ -71,11 +71,5 @@ class AppSettings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
-
-    @property
-    def API_PREFIX(self) -> str:
-        api_major = self.API_VERSION.split(".")[0]
-        return f"/v{api_major}"
-
 
 settings = AppSettings()

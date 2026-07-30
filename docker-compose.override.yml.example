@@ -11,7 +11,11 @@ services:
       redis:
         condition: service_healthy
     ports:
-      - "8000:8000"   # bypass caddy, hit the api directly in dev
+      - "8000:8000"   # bypass caddy, hit the api directly in local dev
+
+  web:
+    ports:
+      - "3000:3000"   # bypass caddy, hit the frontend directly in local dev
 
   postgres:
     image: postgres:17-alpine

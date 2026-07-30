@@ -1,22 +1,22 @@
-name: Deploy Backend
+name: Deploy Web
 
 on:
   push:
     branches: [main]
     paths:
-      - "backend/**"
+      - "frontend/**"
+      - "openapi.json"
       - "docker-compose.yml"
       - "Caddyfile"
-      - ".github/workflows/deploy-backend.yml"
+      - ".github/workflows/deploy-web.yml"
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     # skip entirely if VPS secrets are not configured yet
     if: ${{ vars.VPS_READY == 'true' }}
-
     steps:
-      - name: Deploy to VPS
+      - name: Deploy web to VPS
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -25,4 +25,4 @@ jobs:
           script: |
             cd /opt/${{ github.event.repository.name }}
             git pull origin main
-            docker compose up -d --build --no-deps api
+            docker compose up -d --build --no-deps web

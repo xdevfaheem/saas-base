@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.requests import Request
 from fastapi.responses import JSONResponse
-from fastapi.routing import APIRoute, APIRouter
+from fastapi.routing import APIRoute
 from loguru import logger
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -68,9 +68,7 @@ app = FastAPI(
     debug=(not settings.is_production),
     generate_unique_id_function=custom_generate_unique_id,
     lifespan=app_lifespan,
-    openapi_url=None
-    if settings.is_production  # disable openapi, swagger, redoc on prod
-    else f"{settings.API_PREFIX}/openapi.json",
+    openapi_url=None if settings.is_production else "/openapi.json",
     openapi_tags=[
         {
             "name": "Authentication",
@@ -103,16 +101,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-api = APIRouter(prefix=settings.API_PREFIX)
-
-api.include_router(auth_router)
-api.include_router(user_router)
-api.include_router(org_router)
-api.include_router(file_router)
-api.include_router(billing_router)
-
 # mount all routes into app
-app.include_router(api)
+app.include_router(auth_router)
+app.include_router(user_router)
+app.include_router(org_router)
+app.include_router(file_router)
+app.include_router(billing_router)
 
 
 @app.get("/")

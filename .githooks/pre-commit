@@ -1,0 +1,14 @@
+#!/bin/sh
+# auto-export the openapi schema whenever backend app code is staged.
+
+if git diff --cached --name-only | grep -q "^backend/app/"; then
+    printf "[pre-commit] Backend code changed — re-exporting openapi.json...\n"
+
+    (cd backend && PYTHONPATH=. uv run --env-file .env python scripts/export_schema.py) || {
+        printf "[pre-commit] ERROR: Schema export failed. Fix the error above and retry.\n"
+        exit 1
+    }
+
+    git add openapi.json
+    printf "[pre-commit] openapi.json updated and staged.\n"
+fi

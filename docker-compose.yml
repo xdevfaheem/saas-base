@@ -18,8 +18,25 @@ services:
     expose:
       - "8000"   # only reachable within the compose network (caddy handles external)
 
+  web:
+    build:
+      context: .               # repo root, to give Dockerfile access to openapi.json
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    env_file: ./frontend/.env
+    expose:
+      - "3000"   # only reachable within the compose network (caddy handles external)
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      api:
+        condition: service_healthy
+
   caddy:
-    image: caddy:2-alpine
+    image: caddy:2
     restart: unless-stopped
     ports:
       - "80:80"
