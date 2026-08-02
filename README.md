@@ -128,6 +128,39 @@ See [backend/README.md](backend/README.md) for migrations, tests, and extending 
 
 ---
 
+## Extending
+
+Meant to be forked per project, not templated, since I want fixes and improvements made in saas-base to be pullable into projects that already spun off from it.
+
+### Spinning off a new project
+
+```bash
+git clone git@github.com:xdevfaheem/saas-base.git project-x
+cd project-x
+git remote rename origin upstream
+git remote add origin git@github.com:xdevfaheem/project-x.git
+git push -u origin main
+```
+
+`upstream` stays pointed at saas-base, `origin` is the new project's own repo.
+
+### Pulling a fix from upstream later
+
+```bash
+git fetch upstream
+git cherry-pick <commit>   # pull in one specific fix, safest
+# or
+git merge upstream/main    # full sync, more likely to conflict once the project has diverged
+```
+
+### Keeping merges painless
+
+Don't edit core files in-place when customizing a project, if auth needs to behave differently, add a new function/route instead of rewriting the existing one. Keeps the file untouched upstream-side, so future cherry-picks/merges don't conflict there.
+
+Should tag releases on saas-base (`v0.1`, `v0.2`, ...) so it'd clear what changed between syncs.
+
+---
+
 ## Deployment
 
 Hybrid, not pure self-host or pure managed. This keeps the VPS stateless, if it dies, just `docker-compose up` on a fresh box and be back; no data lost because no data lived there. [Neon](https://neon.com/) handles Postgres backups, PITR, and failover. [Upstash](https://upstash.com/) handles Redis.
