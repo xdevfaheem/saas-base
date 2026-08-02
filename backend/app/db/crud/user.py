@@ -30,17 +30,28 @@ async def list_users(
     return list(result.scalars().all())
 
 
-async def create_user(db: AsyncSession, data: UserCreate, org_id: int) -> User:
+async def create_user(db: AsyncSession, data: UserCreate) -> User:
+    """Create a new user with no org or role. Org membership is added later via join_org()."""
     if await get_by_email(db, data.email):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
 
     user = User(
-        org_id=org_id,
         email=data.email,
         hashed_password=hash_password(data.password),
         full_name=data.full_name,
+        org_id=None,
+        role=None,
     )
     db.add(user)
+    await db.flush()
+    await db.refresh(user)
+    return user
+
+
+async def join_org(db: AsyncSession, user: User, org_id: int, role: Role) -> User:
+    """Assign a user to an organisation with the given role."""
+    user.org_id = org_id
+    user.role = role
     await db.flush()
     await db.refresh(user)
     return user

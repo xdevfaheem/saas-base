@@ -10,11 +10,6 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
     full_name: Optional[str] = Field(default=None, max_length=128)
-    org_name: str = Field(
-        min_length=2,
-        max_length=128,
-        description="Organisation name (auto-created on register)",
-    )
 
 
 class UserLogin(BaseModel):
@@ -37,10 +32,10 @@ class UserPasswordUpdate(BaseModel):
 
 class UserResponse(BaseModel):
     id: int
-    org_id: int
+    org_id: Optional[int]
     email: EmailStr
     full_name: Optional[str]
-    role: Role
+    role: Optional[Role]
     is_active: bool
     is_verified: bool
     created_at: datetime

@@ -15,15 +15,19 @@ Session-based auth using Redis + signed cookies (`itsdangerous`). No JWTs, sessi
 - Real client IP extracted from `X-Forwarded-For` via `get_client_ip` dependency (Caddy-safe)
 
 ### Organisations
-Every user belongs to an organisation. The org is the billing entity (B2B scope). If the project scope is B2C, just move the billing columns to the user table — that's it.
+Organisation is optional, users register without one. They can create one later via `/org/create`, which auto-enrolls them as admin. Inviting teammates is then available via the standard invite flow.
+
+- `POST /org/create` — create a new org; caller becomes admin. If a personal subscription exists it's transferred to the org automatically.
+- `GET /org` — current user's org details (400 if no org).
+- `POST /org/invite` — admin invites a new member (HMAC-signed token, role baked in). 72h expiry.
+- `POST /auth/accept-invitation` — invitee sets password via token link; account created pre-verified.
 
 **Member invitations**: admins invite new members via a stateless HMAC-signed token (same pattern as email verify/reset). Role (`admin` or `member`) is baked into the signed payload so it can't be tampered with client-side.
 
-- `POST /org/invitations` — admin sends invite to an email address with a specified role (default `member`). Fires invite email async, 202 response. Returns 409 if the email is already registered.
-- `POST /auth/accept-invitation` — invitee sets their password via the token link. Account is created pre-verified (they clicked an emailed link) in the correct org with the embedded role. Token expires in 72h (configurable via `INVITE_EXPIRE_HOURS`).
-
 ### Billing (Dodo Payments)
 Full subscription lifecycle implemented, aligned with Dodo's official [docs](https://docs.dodopayments.com/developer-resources/sdks/python#python) and [integration guide](https://docs.dodopayments.com/developer-resources/integration-guide).
+
+Billing is tracked in a dedicated `Subscription` table that can be owned by either a `User` (B2C) or an `Organisation` (B2B). The billing service and routes are agnostic to which entity owns the subscription — `get_for_user()` resolves the right row transparently.
 
 - `POST /billing/checkout` — creates a hosted checkout session (admin only). Passes `customer.email` + `customer.name` directly; Dodo auto-creates the customer.
 - `GET /billing/portal` — short-lived customer portal URL (self-serve: update card, view invoices, cancel)
@@ -122,6 +126,6 @@ case "refund.succeeded":
     await _handle_refund(db, data, event_ts)
 ```
 
-**Switch to B2C billing:** move the billing columns from `Organisation` to `User`. The service layer doesn't care which model they're on.
+**B2C individual billing (no org):** the `Subscription` table already supports `user_id` ownership out of the box. Users who never create an org get a personal subscription row. No code changes needed — `get_for_user()` resolves it automatically.
 
 **Swap the payments processor:** routes never import `dodopayments` directly — all SDK calls are isolated in `app/services/billing.py`. Swap the service, nothing else changes.

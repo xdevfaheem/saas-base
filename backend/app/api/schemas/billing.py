@@ -4,10 +4,10 @@ from pydantic import BaseModel
 
 
 class SubscriptionStatus(BaseModel):
-    status: str | None
-    plan: str | None
-    subscription_id: str | None
-    trial_ends_at: datetime | None
+    status: str
+    plan: str
+    subscription_id: str
+    trial_ends_at: datetime
 
 
 class CheckoutRequest(BaseModel):

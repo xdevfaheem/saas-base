@@ -1,6 +1,16 @@
 # saas-base
 
-A lean, production-ready B2B SaaS boilerplate. Built to be cloned, forked, or extended as the foundation for my SaaS projects, without dragging in unnecessary abstractions.
+A lean, production-ready SaaS boilerplate that works for B2C, solo business operators, and B2B teams. Built to be cloned, forked, or extended as the foundation for all my SaaS projects.
+
+## Product shapes
+
+Organisation is an optional add-on, users registers without one and can create or join an org later (like github), This makes my boilerplate to be applicable to three shapes:
+
+| Shape | Flow | Billing entity |
+|---|---|---|
+| **B2C individual** | Register -> done. No org ever. | `User` |
+| **B2C / solo-operator** | Register -> done or create org later. | `User`/`Organisation` |
+| **B2B team** | Register -> create org -> `POST /org/create` → invite teammates. | `Organisation` |
 
 ## Stack
 

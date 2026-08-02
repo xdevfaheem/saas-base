@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.db.models.audit import AuditLogAdmin
 from app.db.models.file import FileAdmin
 from app.db.models.org import OrganisationAdmin
+from app.db.models.subscription import SubscriptionAdmin
 from app.db.models.user import UserAdmin
 from app.db.session import engine
 
@@ -49,6 +50,9 @@ def setup(app: FastAPI):
     # accounts
     admin.add_view(UserAdmin)
     admin.add_view(OrganisationAdmin)
+
+    # billing
+    admin.add_view(SubscriptionAdmin)
 
     # content
     admin.add_view(FileAdmin)

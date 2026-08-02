@@ -3,7 +3,7 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.services.billing as billing_svc
-from app.api.deps import get_current_user, require_admin
+from app.api.deps import get_current_user, require_admin, require_subscription
 from app.api.schemas.billing import (
     CheckoutRequest,
     CheckoutResponse,
@@ -11,7 +11,7 @@ from app.api.schemas.billing import (
     SubscriptionStatus,
 )
 from app.core.redis import redis_client
-from app.db.crud import org as org_crud
+from app.db.crud import subscription as sub_crud
 from app.db.models.user import User
 from app.db.session import get_db
 
@@ -22,18 +22,21 @@ router = APIRouter(prefix="/billing", tags=["Billing"])
     "/subscription",
     response_model=SubscriptionStatus,
     summary="Get subscription status",
-    description="Returns the current subscription state for the caller's organisation.",
+    description="Returns the current subscription state for the caller (user or org, whichever).",
 )
 async def get_subscription(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> SubscriptionStatus:
-    org = await org_crud.get_by_id(db, user.org_id)
+
+    sub = await sub_crud.get_for_user(db, user)
+    if sub is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No subscription found.")
     return SubscriptionStatus(
-        status=org.subscription_status,
-        plan=org.plan,
-        subscription_id=org.subscription_id,
-        trial_ends_at=org.trial_ends_at,
+        status=sub.subscription_status,
+        plan=sub.plan,
+        subscription_id=sub.subscription_id,
+        trial_ends_at=sub.trial_ends_at,
     )
 
 
@@ -43,7 +46,7 @@ async def get_subscription(
     status_code=status.HTTP_201_CREATED,
     summary="Create checkout session",
     description=(
-        "Creates a Dodo Payments hosted checkout session for the caller's org. "
+        "Creates a Dodo Payments hosted checkout session for the caller. "
         "Requires admin role. The product_id corresponds to the product configured in the Dodo dashboard."
     ),
 )
@@ -52,18 +55,24 @@ async def create_checkout(
     user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> CheckoutResponse:
-    org = await org_crud.get_by_id(db, user.org_id)
+    sub = await sub_crud.get_for_user(db, user)
 
     # block duplicate/parallel subscription checkouts
-    if org.subscription_id and org.subscription_status in {"active", "paused"}:
+    if sub and sub.subscription_id and sub.subscription_status in {"active", "paused"}:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Organisation already has an active subscription. Use the billing portal to manage it.",
+            detail="An active subscription already exists. Use the billing portal to manage it.",
         )
+
+    # customer name: org name if in an org, else user's full name or email
+    if user.org_id and user.organisation:
+        customer_name = user.organisation.name
+    else:
+        customer_name = user.full_name or user.email
 
     checkout_url = await billing_svc.create_checkout(
         customer_email=user.email,
-        customer_name=org.name,
+        customer_name=customer_name,
         product_id=payload.product_id,
         return_url=payload.return_url,
         cancel_url=payload.cancel_url,
@@ -76,23 +85,16 @@ async def create_checkout(
     "/cancel",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Cancel active subscription",
-    description="Cancels the organisation's active subscription immediately. Requires admin role.",
+    description="Cancels the active subscription immediately. Requires subscription.",
 )
 async def cancel_subscription(
-    user: User = Depends(require_admin),
+    user: User = Depends(require_subscription),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    org = await org_crud.get_by_id(db, user.org_id)
+    sub = await sub_crud.get_for_user(db, user)
 
-    if not org.subscription_id:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST,
-            "No active subscription to cancel.",
-        )
-
-    # status update will be handed by webhook
-    await billing_svc.cancel_subscription(org.subscription_id)
-    await db.flush()
+    # status update will be handled by webhook
+    await billing_svc.cancel_subscription(sub.subscription_id)
 
 
 @router.get(
@@ -102,8 +104,8 @@ async def cancel_subscription(
     description=(
         "Creates a short-lived Dodo Payments customer portal session and returns the URL. "
         "The portal allows users to self-serve: update payment method, view invoices, "
-        "and cancel their subscription directly. Any authenticated org member can request it. "
-        "Returns HTTP 400 if the org has no Dodo customer yet (i.e. has never checked out)."
+        "and cancel their subscription directly. Any authenticated user can request it. "
+        "Returns HTTP 400 if no Dodo customer exists yet (i.e. has never checked out)."
     ),
 )
 async def get_portal(
@@ -111,16 +113,16 @@ async def get_portal(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> PortalResponse:
-    org = await org_crud.get_by_id(db, user.org_id)
+    sub = await sub_crud.get_for_user(db, user)
 
-    if not org.dodo_customer_id:
+    if not sub or not sub.dodo_customer_id:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
-            "No billing customer exists for this organisation yet. Complete a checkout first.",
+            "No billing customer exists yet. Complete a checkout first.",
         )
 
     portal_url = await billing_svc.create_portal_session(
-        customer_id=org.dodo_customer_id,
+        customer_id=sub.dodo_customer_id,
         return_url=return_url,
     )
     return PortalResponse(portal_url=portal_url)
@@ -131,8 +133,8 @@ async def get_portal(
     status_code=status.HTTP_200_OK,
     summary="Dodo Payments webhook handler",
     description=(
-        "Receives webhook events from Dodo Payments and updates the organisation's "
-        "billing state. Signature is verified before processing."
+        "Receives webhook events from Dodo Payments and updates the "
+        "subscription billing state. Signature is verified before processing."
     ),
 )
 async def billing_webhook(

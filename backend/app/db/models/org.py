@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from sqladmin import ModelView
 from sqlalchemy import DateTime, Integer, String, UniqueConstraint
@@ -9,6 +9,7 @@ from app.core.utils import _utcnow
 from app.db.session import Base
 
 if TYPE_CHECKING:
+    from app.db.models.subscription import Subscription
     from app.db.models.user import User
 
 
@@ -28,36 +29,14 @@ class Organisation(Base):
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
     )
 
-    # billing
-    # these were defined in org table, as im scoping this for b2b,
-    # if b2c billing, just swap these coloumns into user table, that's it
-
-    dodo_customer_id: Mapped[str | None] = mapped_column(
-        String(128), nullable=True, default=None
-    )
-    subscription_id: Mapped[str | None] = mapped_column(
-        String(128), nullable=True, default=None
-    )
-    # active | paused | cancelled | failed
-    subscription_status: Mapped[str | None] = mapped_column(
-        String(32), nullable=True, default=None
-    )
-    plan: Mapped[str | None] = mapped_column(String(128), nullable=True, default=None)
-    trial_ends_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True, default=None
-    )
-    last_billing_event_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True, default=None
-    )
-
     users: Mapped[list["User"]] = relationship(
         back_populates="organisation", lazy="noload"
     )
-
-    # enforce that one billing identity maps to only one org.
-    __table_args__ = (
-        UniqueConstraint("subscription_id", name="uq_organisations_subscription_id"),
-        UniqueConstraint("dodo_customer_id", name="uq_organisations_dodo_customer_id"),
+    # one-to-one: each org has at most one active subscription
+    subscription: Mapped[Optional["Subscription"]] = relationship(
+        back_populates="organisation",
+        foreign_keys="Subscription.org_id",
+        lazy="noload",
     )
 
 
@@ -71,16 +50,11 @@ class OrganisationAdmin(ModelView, model=Organisation):
         Organisation.id,
         Organisation.name,
         Organisation.slug,
-        Organisation.plan,
-        Organisation.subscription_status,
-        Organisation.trial_ends_at,
         Organisation.created_at,
     ]
     column_searchable_list = [Organisation.name, Organisation.slug]
     column_sortable_list = [
         Organisation.name,
-        Organisation.plan,
-        Organisation.subscription_status,
         Organisation.created_at,
     ]
     column_default_sort = [(Organisation.created_at, True)]
@@ -88,21 +62,11 @@ class OrganisationAdmin(ModelView, model=Organisation):
         Organisation.id: "Id",
         Organisation.name: "Name",
         Organisation.slug: "Slug",
-        Organisation.plan: "Plan",
-        Organisation.subscription_status: "Subscription Status",
-        Organisation.trial_ends_at: "Trial Ends At",
         Organisation.created_at: "Created at",
         Organisation.updated_at: "Updated at",
     }
 
-    # billing identifiers are written by the payment-provider webhook flow;
-    # leave them visible for support/debugging but don't let an admin hand-edit
-    # them and silently desync billing state from the provider.
-    form_excluded_columns = [
-        Organisation.dodo_customer_id,
-        Organisation.subscription_id,
-        Organisation.users,
-    ]
+    form_excluded_columns = [Organisation.users, Organisation.subscription]
 
     page_size = 20
     page_size_options = [25, 50, 100, 200]

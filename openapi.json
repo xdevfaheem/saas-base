@@ -179,16 +179,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -381,16 +374,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -434,16 +420,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -481,16 +460,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -538,16 +510,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -580,16 +545,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -641,16 +599,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -697,16 +648,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -748,16 +692,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -801,22 +738,68 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
         ],
         "responses": {
           "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/org/create": {
+      "post": {
+        "tags": [
+          "Organisation"
+        ],
+        "summary": "Create a new organisation",
+        "description": "Creates a new organisation and auto-enrolls the calling user as admin. If the user already has an active subscription, it is transferred to the new org. Returns 409 if the user is already a member of an organisation.",
+        "operationId": "['Organisation']-create_org",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "cookie",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -851,16 +834,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -912,16 +888,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -991,16 +960,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -1053,16 +1015,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -1109,16 +1064,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -1160,16 +1108,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -1202,22 +1143,15 @@
           "Billing"
         ],
         "summary": "Get subscription status",
-        "description": "Returns the current subscription state for the caller's organisation.",
+        "description": "Returns the current subscription state for the caller (user or org, whichever).",
         "operationId": "['Billing']-get_subscription",
         "parameters": [
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -1252,22 +1186,15 @@
           "Billing"
         ],
         "summary": "Create checkout session",
-        "description": "Creates a Dodo Payments hosted checkout session for the caller's org. Requires admin role. The product_id corresponds to the product configured in the Dodo dashboard.",
+        "description": "Creates a Dodo Payments hosted checkout session for the caller. Requires admin role. The product_id corresponds to the product configured in the Dodo dashboard.",
         "operationId": "['Billing']-create_checkout",
         "parameters": [
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -1312,22 +1239,15 @@
           "Billing"
         ],
         "summary": "Cancel active subscription",
-        "description": "Cancels the organisation's active subscription immediately. Requires admin role.",
+        "description": "Cancels the active subscription immediately. Requires subscription.",
         "operationId": "['Billing']-cancel_subscription",
         "parameters": [
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -1355,7 +1275,7 @@
           "Billing"
         ],
         "summary": "Get customer portal URL",
-        "description": "Creates a short-lived Dodo Payments customer portal session and returns the URL. The portal allows users to self-serve: update payment method, view invoices, and cancel their subscription directly. Any authenticated org member can request it. Returns HTTP 400 if the org has no Dodo customer yet (i.e. has never checked out).",
+        "description": "Creates a short-lived Dodo Payments customer portal session and returns the URL. The portal allows users to self-serve: update payment method, view invoices, and cancel their subscription directly. Any authenticated user can request it. Returns HTTP 400 if no Dodo customer exists yet (i.e. has never checked out).",
         "operationId": "['Billing']-get_portal",
         "parameters": [
           {
@@ -1377,16 +1297,9 @@
           {
             "name": "session_id",
             "in": "cookie",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "string",
               "title": "Session Id"
             }
           }
@@ -1421,7 +1334,7 @@
           "Billing"
         ],
         "summary": "Dodo Payments webhook handler",
-        "description": "Receives webhook events from Dodo Payments and updates the organisation's billing state. Signature is verified before processing.",
+        "description": "Receives webhook events from Dodo Payments and updates the subscription billing state. Signature is verified before processing.",
         "operationId": "['Billing']-billing_webhook",
         "responses": {
           "200": {
@@ -1644,6 +1557,21 @@
         ],
         "title": "InviteRequest"
       },
+      "OrgCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 4,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "OrgCreate"
+      },
       "OrgResponse": {
         "properties": {
           "id": {
@@ -1730,48 +1658,20 @@
       "SubscriptionStatus": {
         "properties": {
           "status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Status"
           },
           "plan": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Plan"
           },
           "subscription_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
             "title": "Subscription Id"
           },
           "trial_ends_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "date-time",
             "title": "Trial Ends At"
           }
         },
@@ -1807,20 +1707,12 @@
               }
             ],
             "title": "Full Name"
-          },
-          "org_name": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 2,
-            "title": "Org Name",
-            "description": "Organisation name (auto-created on register)"
           }
         },
         "type": "object",
         "required": [
           "email",
-          "password",
-          "org_name"
+          "password"
         ],
         "title": "UserCreate"
       },
@@ -1869,7 +1761,14 @@
             "title": "Id"
           },
           "org_id": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Org Id"
           },
           "email": {
@@ -1889,7 +1788,14 @@
             "title": "Full Name"
           },
           "role": {
-            "$ref": "#/components/schemas/Role"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "is_active": {
             "type": "boolean",

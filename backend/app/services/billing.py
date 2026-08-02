@@ -1,12 +1,12 @@
 """
 Checkout flow FMR,
 - Admin POSTs to /billing/checkout with a product_id (configured on dodo dashboard) + return_url.
-- it call checkout_sessions.create passing the admin's email + org name
+- it call checkout_sessions.create passing the admin's email + customer name
   directly as customer.  Dodo creates-or-finds the customer by email
   automatically.
 - The user is redirected to checkout_url to complete payment.
 - Dodo fires a subscription.active webhook; the handler stores the
-  data.customer.customer_id on the org for future portal sessions.
+  data.customer.customer_id on the Subscription row for future portal sessions.
 
 Ref,
 - https://dodopayments.com/blogs/accept-payments-fastapi
@@ -22,7 +22,8 @@ from loguru import logger
 
 from app.core.config import settings
 from app.core.utils import _utcnow
-from app.db.crud import org as org_crud
+from app.db.crud import subscription as sub_crud
+from app.db.models.subscription import Subscription
 from app.db.session import AsyncSession
 
 dodo_client = AsyncDodoPayments(
@@ -93,33 +94,33 @@ async def _set_subscription_status(
         return
 
     customer_id = _customer_id(data)
-    org = await org_crud.find_billing_org(
+    sub = await sub_crud.find_by_billing_ids(
         db, subscription_id=subscription_id, dodo_customer_id=customer_id
     )
-    if org is None:
+    if sub is None:
         return
 
     # reject stale/out-of-order deliveries
-    if org.last_billing_event_at and event_ts < org.last_billing_event_at:
+    if sub.last_billing_event_at and event_ts < sub.last_billing_event_at:
         logger.info(f"Ignoring stale event for sub={subscription_id} (ts={event_ts})")
         return
 
-    org.subscription_id = subscription_id
-    org.subscription_status = new_status
+    sub.subscription_id = subscription_id
+    sub.subscription_status = new_status
     product_id: str = getattr(data, "product_id", None) or ""
     if product_id:
-        org.plan = product_id
+        sub.plan = product_id
 
     # store dodo customer id, so billing portal works for them, hereafter
-    if customer_id and not org.dodo_customer_id:
-        org.dodo_customer_id = customer_id
+    if customer_id and not sub.dodo_customer_id:
+        sub.dodo_customer_id = customer_id
 
     # set trail window if enabled on checkout (dodo includes if so)
     trial_days: int = getattr(data, "trial_period_days", None) or 0
     if trial_days and new_status == "active":
-        org.trial_ends_at = _utcnow() + timedelta(days=trial_days)
+        sub.trial_ends_at = _utcnow() + timedelta(days=trial_days)
 
-    org.last_billing_event_at = event_ts
+    sub.last_billing_event_at = event_ts
     await db.flush()
 
 
@@ -140,22 +141,22 @@ async def _sync_from_updated(db: AsyncSession, data, event_ts: datetime) -> None
         return
 
     customer_id = _customer_id(data)
-    org = await org_crud.find_billing_org(
+    sub = await sub_crud.find_by_billing_ids(
         db, subscription_id=subscription_id, dodo_customer_id=customer_id
     )
-    if org is None:
+    if sub is None:
         return
 
-    if org.last_billing_event_at and event_ts < org.last_billing_event_at:
+    if sub.last_billing_event_at and event_ts < sub.last_billing_event_at:
         logger.info(f"Ignoring stale event for sub={subscription_id} (ts={event_ts})")
         return
 
-    if org.subscription_status != new_status:
-        org.subscription_status = new_status
-    if customer_id and not org.dodo_customer_id:
-        org.dodo_customer_id = customer_id
+    if sub.subscription_status != new_status:
+        sub.subscription_status = new_status
+    if customer_id and not sub.dodo_customer_id:
+        sub.dodo_customer_id = customer_id
 
-    org.last_billing_event_at = event_ts
+    sub.last_billing_event_at = event_ts
     await db.flush()
 
 

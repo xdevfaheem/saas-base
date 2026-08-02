@@ -2,7 +2,6 @@ import asyncio
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from itsdangerous import BadSignature, SignatureExpired
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.services.email as email_svc
@@ -19,7 +18,6 @@ from app.core.config import settings
 from app.core.limiter import limiter
 from app.core.logging import audit_logger
 from app.db.crud import audit as audit_service
-from app.db.crud import org as org_service
 from app.db.crud import user as user_service
 from app.db.models.audit import AuditAction
 from app.db.models.user import Role, User
@@ -49,20 +47,12 @@ async def register(
     ip: str = Depends(get_client_ip),
     db: AsyncSession = Depends(get_db),
 ):
-    org = await org_service.get_or_create(db, data.org_name)
-    user = await user_service.create_user(db, data, org_id=org.id)
-
-    # first user in the org becomes admin
-    count = await db.scalar(select(func.count()).where(User.org_id == org.id))
-    if count == 1:
-        user.role = Role.admin
-        await db.flush()
+    user = await user_service.create_user(db, data)
 
     await audit_service.log(
         db,
         AuditAction.register,
         user_id=user.id,
-        org_id=org.id,
         ip_address=ip,
     )
     audit_logger.info(f"New user registered: {user.email} from {ip}")
@@ -90,6 +80,7 @@ async def login(
         await audit_service.log(
             db,
             AuditAction.login_failed,
+            user_id=user.id,
             ip_address=ip,
             detail=f"email={data.email}",
         )

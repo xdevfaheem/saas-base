@@ -1,6 +1,6 @@
 import enum
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from sqladmin import ModelView
 from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String
@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from app.db.models.audit import AuditLog
     from app.db.models.file import File
     from app.db.models.org import Organisation
+    from app.db.models.subscription import Subscription
 
 
 class Role(str, enum.Enum):
@@ -24,21 +25,26 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    org_id: Mapped[int] = mapped_column(
+    # nullable: a user can exist without belonging to any organisation
+    org_id: Mapped[Optional[int]] = mapped_column(
         Integer,
-        ForeignKey("organisations.id", ondelete="CASCADE"),
+        ForeignKey("organisations.id", ondelete="SET NULL"),
         index=True,
-        nullable=False,
+        nullable=True,
+        default=None,
     )
     email: Mapped[str] = mapped_column(
         String(255), unique=True, index=True, nullable=False
     )
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
-    full_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    role: Mapped[Role] = mapped_column(Enum(Role), default=Role.member, nullable=False)
+    full_name: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    # nullable: role is None when the user has no org membership
+    role: Mapped[Optional[Role]] = mapped_column(
+        Enum(Role), nullable=True, default=None
+    )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    verified_at: Mapped[datetime | None] = mapped_column(
+    verified_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True, default=None
     )
     created_at: Mapped[datetime] = mapped_column(
@@ -48,8 +54,13 @@ class User(Base):
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
     )
 
-    organisation: Mapped["Organisation"] = relationship(
+    organisation: Mapped[Optional["Organisation"]] = relationship(
         back_populates="users", lazy="joined"
+    )
+    subscription: Mapped[Optional["Subscription"]] = relationship(
+        back_populates="user",
+        foreign_keys="Subscription.user_id",
+        lazy="noload",
     )
     audit_logs: Mapped[list["AuditLog"]] = relationship(
         back_populates="user", lazy="noload"
